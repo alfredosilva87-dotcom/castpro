@@ -3,6 +3,7 @@
  */
 
 #include <jni.h>
+#include <vector>
 #include <string.h>
 #include <stdlib.h>
 #include <memory>
@@ -397,6 +398,46 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeServerAudioSetClientGain
         JNIEnv *env, jobject thiz, jlong handle, jfloat gain) {
     server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
     if (ctx && ctx->cb_ctx.audio_engine) audio_engine_set_client_gain(ctx->cb_ctx.audio_engine, gain);
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeServerAudioSetHold(
+        JNIEnv *env, jobject thiz, jlong handle, jint ms) {
+    server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
+    if (ctx && ctx->cb_ctx.audio_engine) audio_engine_set_hold(ctx->cb_ctx.audio_engine, ms);
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeServerAudioTapEnable(
+        JNIEnv *env, jobject thiz, jlong handle, jboolean on) {
+    server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
+    if (ctx && ctx->cb_ctx.audio_engine) audio_engine_tap_enable(ctx->cb_ctx.audio_engine, on);
+}
+
+extern "C"
+JNIEXPORT jint JNICALL
+Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeServerAudioTapRead(
+        JNIEnv *env, jobject thiz, jlong handle, jobject buf) {
+    server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
+    if (!ctx || !ctx->cb_ctx.audio_engine || !buf) return 0;
+    auto *addr = (uint8_t *)env->GetDirectBufferAddress(buf);
+    const jlong cap = env->GetDirectBufferCapacity(buf);
+    if (!addr || cap <= 0) return 0;
+    return (jint)audio_engine_tap_read(ctx->cb_ctx.audio_engine, addr, (size_t)cap);
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeServerAudioDecode(
+        JNIEnv *env, jobject thiz, jlong handle, jbyteArray data, jint ct, jlong ptsNs) {
+    server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
+    if (!ctx || !ctx->cb_ctx.audio_engine || !data) return;
+    const jsize n = env->GetArrayLength(data);
+    std::vector<uint8_t> buf((size_t)n);
+    env->GetByteArrayRegion(data, 0, n, (jbyte *)buf.data());
+    audio_engine_decode(ctx->cb_ctx.audio_engine, buf.data(), (int)n, ct, ptsNs);
 }
 
 extern "C"

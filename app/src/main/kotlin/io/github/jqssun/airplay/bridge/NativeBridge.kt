@@ -45,6 +45,12 @@ object NativeBridge {
     external fun nativeServerAudioStart(handle: Long): Boolean
     external fun nativeServerAudioStop(handle: Long)
     external fun nativeServerAudioSetClientGain(handle: Long, gain: Float)
+    external fun nativeServerAudioSetHold(handle: Long, ms: Int)
+    // copy of the sound for captions: records of [i64 pts us][i32 samples][i16 pcm...], 16 kHz mono
+    external fun nativeServerAudioTapEnable(handle: Long, on: Boolean)
+    external fun nativeServerAudioTapRead(handle: Long, buf: java.nio.ByteBuffer): Int
+    // one encoded packet, as if it came from a sender; for tests
+    external fun nativeServerAudioDecode(handle: Long, data: ByteArray, ct: Int, ptsNs: Long)
     external fun nativeServerAudioFormat(handle: Long, ct: Int, spf: Int)
     // fills direct buffer with packed debug snapshot; false if audio isn't running
     external fun nativeServerAudioDebug(handle: Long, buf: java.nio.ByteBuffer): Boolean

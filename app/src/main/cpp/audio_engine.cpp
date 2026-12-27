@@ -102,6 +102,14 @@ struct AudioEngine {
         if (mOutput) mOutput->setClientGain(g);
     }
 
+    void setHoldMs(int ms) {
+        std::lock_guard<std::mutex> lk(mRebuildLock);
+        mHoldMs = ms;
+        if (mTimeline) mTimeline->setHoldMs(ms);
+    }
+
+    PcmTap &tap() { return mTap; }
+
     void onFormat(int ct, int spf) {
         const int i = ctIndex(ct);
         if (i < 0 || spf <= 0) return;
@@ -172,6 +180,8 @@ private:
         mDecLatency.setEnableLogging(cfg.benchmarkLog);
         mTimeline = std::make_shared<TimelineBuffer>(mSampleRate, mChannels,
                                                      cfg.staticCushionMs, cfg.percentilePct);
+        mTimeline->setHoldMs(mHoldMs);
+        mTimeline->setTap(&mTap);
         mOutput = AudioOutput::create(mSampleRate, mChannels, cfg.oboeBufferFrames,
                                       cfg.lowLatency, mTimeline, mLog);
         mOutput->setClientGain(mClientGain);  // carry current level across rebuild
@@ -183,6 +193,8 @@ private:
     std::unique_ptr<AudioConfig> mApplied;
     std::shared_ptr<LogSink> mLog;
 
+    PcmTap mTap;                               // before mTimeline, which writes to it
+
     // thread safety: decode thread reads mTimeline/mOutput unguarded (nothing else writes them outside teardown) and writes them under mRebuildLock
     // all other threads read them under mRebuildLock; mDecoder is decode-thread-only
     // teardown stop() requires caller to guarantee no in-flight or future decode() calls
@@ -193,6 +205,8 @@ private:
     bool mRunning = false;                     // requested output state, guarded by mRebuildLock
     bool mOutputActive = false;                // actual output state, guarded by mRebuildLock
     float mClientGain = 1.0f;                  // last-set sender gain, guarded by mRebuildLock
+
+    int mHoldMs = 0;                           // lip-sync hold, guarded by mRebuildLock
 
     LatencyReporter mDecLatency{"decode", *mLog};
     // decoder + codec/config it was built with
@@ -242,6 +256,18 @@ bool audio_engine_configure(AudioEngine *engine, int cushionMs, int percentilePc
 
 void audio_engine_set_client_gain(AudioEngine *engine, float gain) {
     if (engine) engine->setClientGain(gain);
+}
+
+void audio_engine_set_hold(AudioEngine *engine, int ms) {
+    if (engine) engine->setHoldMs(ms);
+}
+
+void audio_engine_tap_enable(AudioEngine *engine, bool on) {
+    if (engine) engine->tap().enable(on);
+}
+
+size_t audio_engine_tap_read(AudioEngine *engine, uint8_t *dst, size_t cap) {
+    return engine && dst ? engine->tap().read(dst, cap) : 0;
 }
 
 void audio_engine_on_format(AudioEngine *engine, int ct, int spf) {

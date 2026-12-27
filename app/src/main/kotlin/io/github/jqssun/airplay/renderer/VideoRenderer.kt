@@ -4,9 +4,13 @@ import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
+import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import io.github.jqssun.airplay.renderer.DecoderSelector.Companion.videoCaps
+import java.util.concurrent.LinkedBlockingDeque
+import java.util.concurrent.TimeUnit
 
 class VideoRenderer(ctx: Context) {
 
@@ -23,6 +27,24 @@ class VideoRenderer(ctx: Context) {
     private var videoHeight = 0
     private var firstFrameQueued = false
 
+    // frames wait here, still encoded, until they are due: a decoder only has a few output
+    // buffers, so holding decoded ones would stall it
+    private sealed interface Job
+    private class Frame(val data: ByteArray, val ptsNs: Long, val h265: Boolean, val arrivedUs: Long) : Job
+    private class Resize(val w: Int, val h: Int) : Job
+    @Volatile private var queue: LinkedBlockingDeque<Job>? = null
+    @Volatile private var feeder: Thread? = null
+    private val _fedAt = LinkedHashMap<Long, LongArray>()  // pts us -> [fed at, could have been fed at] us
+    private var _freeAtUs = 0L // when the feeder would be free had it never waited
+    private var _decodeUs = 0L
+    private var _soundReadAt = 0L
+    private var _syncLogAt = 0L
+
+    val lipSync = LipSync()
+    var soundDelayUs: () -> Long? = { null }
+    var holdSound: (Int) -> Unit = {}
+    @Volatile var baseDelayMs = 0 // sound and picture both this much later
+
     // stats
     @Volatile var fps = 0; private set
     @Volatile var bitrateBps = 0L; private set
@@ -32,6 +54,7 @@ class VideoRenderer(ctx: Context) {
     @Volatile var framePacingJitterUs = 0L; private set
 
     var enforceSdr = true
+    var swapChroma by pipeline::swapChroma
     var keyAllowFrameDrop = true
     var scheduledOutputBufferRelease = true
     var benchmarkLog = false
@@ -47,7 +70,13 @@ class VideoRenderer(ctx: Context) {
     private var _ptsBaseUs = Long.MIN_VALUE
     private var _wallBaseNs = 0L
 
-    fun setResolution(w: Int, h: Int) = synchronized(lock) {
+    // in a session this queues behind the frames of the old size
+    fun setResolution(w: Int, h: Int) {
+        val q = queue
+        if (feeder != null && q != null) _enqueue(q, Resize(w, h)) else _resize(w, h)
+    }
+
+    private fun _resize(w: Int, h: Int) = synchronized(lock) {
         if (w == videoWidth && h == videoHeight) return@synchronized
         videoWidth = w
         videoHeight = h
@@ -85,9 +114,112 @@ class VideoRenderer(ctx: Context) {
             .reduceOrNull { (w1, h1), (w2, h2) -> minOf(w1, w2) to minOf(h1, h2) } ?: (1920 to 1080)
 
     // codec per mirror session; pipeline persists across sessions
-    fun startSession() = synchronized(lock) { _resetStats() }
+    @Synchronized
+    fun startSession() {
+        _stopFeeder()
+        synchronized(lock) { _resetStats() }
+        val q = LinkedBlockingDeque<Job>()
+        queue = q
+        feeder = Thread({ _feedLoop(q) }, "VideoFeeder").also { it.start() }
+    }
 
-    fun stopSession() = synchronized(lock) { stopCodec() }
+    @Synchronized
+    fun stopSession() {
+        _stopFeeder()
+        synchronized(lock) { stopCodec() }
+    }
+
+    private fun _stopFeeder() {
+        val t = feeder ?: return
+        feeder = null
+        queue = null
+        t.interrupt()
+        t.join()
+        lipSync.reset()
+        _fedAt.clear()
+        _decodeUs = 0
+        _freeAtUs = 0
+        _soundReadAt = 0
+        holdSound(lipSync.totalHoldMs)
+    }
+
+    // full queue: block the network thread, as a busy decoder always did
+    private fun _enqueue(q: LinkedBlockingDeque<Job>, job: Job) {
+        while (queue === q) {
+            if (q.size < MAX_QUEUED + baseDelayMs * MAX_QUEUED_FPS / 1000) { q.offer(job); return }
+            Thread.sleep(DRAIN_EVERY_MS)
+        }
+    }
+
+    private fun _feedLoop(q: LinkedBlockingDeque<Job>) {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY)
+        try {
+            while (true) {
+                val job = q.poll(DRAIN_EVERY_MS, TimeUnit.MILLISECONDS)
+                when (job) {
+                    // collect frames still in the decoder instead of leaving them until the next one arrives
+                    null -> _drain()
+                    is Resize -> _resize(job.w, job.h)
+                    is Frame -> {
+                        _waitUntilDue(job.ptsNs)
+                        val start = _nowUs()
+                        val could = maxOf(job.arrivedUs, _freeAtUs).coerceAtMost(start)
+                        _decode(job, could)
+                        _freeAtUs = could + (_nowUs() - start)
+                    }
+                }
+                _syncSound()
+            }
+        } catch (_: InterruptedException) {}
+    }
+
+    private fun _nowUs() = System.currentTimeMillis() * 1000
+
+    private fun _waitUntilDue(ptsNs: Long) {
+        val target = lipSync.nextTargetUs()
+        if (ptsNs == 0L || target <= 0) return
+        val start = _nowUs()
+        val due = ptsNs / 1000 + target - _decodeUs - DISPLAY_US
+        // an implausible wait means the clocks moved: show the frame rather than freeze
+        if (due - start !in 1..LipSync.MAX_WAIT_US + lipSync.baseMs * 1000L) return
+        while (true) {
+            val left = (due - _nowUs()) / 1000
+            if (left <= 0) break
+            Thread.sleep(minOf(left, DRAIN_EVERY_MS))
+            _drain()
+        }
+    }
+
+    private fun _drain() = synchronized(lock) {
+        try {
+            drainOutput()
+        } catch (e: Exception) {
+            Log.w(TAG, "Codec error, resetting", e)
+            stopCodec()
+        }
+    }
+
+    private fun _syncSound() {
+        val now = SystemClock.elapsedRealtime()
+        val base = baseDelayMs
+        if (base != lipSync.baseMs) {
+            Log.i(TAG, "AV sync: both ${base}ms later")
+            lipSync.setBase(base, now)
+            holdSound(lipSync.totalHoldMs)
+            synchronized(lock) { _ptsBaseUs = Long.MIN_VALUE } // frames were scheduled for the old delay
+        }
+        if (now - _soundReadAt < SOUND_EVERY_MS) return
+        _soundReadAt = now
+        lipSync.onSound(soundDelayUs(), now)?.let {
+            Log.i(TAG, "AV sync: holding sound ${it}ms")
+            holdSound(lipSync.totalHoldMs)
+        }
+        if (now - _syncLogAt >= SYNC_LOG_EVERY_MS && lipSync.soundUs != null) {
+            _syncLogAt = now
+            Log.i(TAG, "AV sync: sound=${lipSync.soundUs!! / 1000}ms picture=${lipSync.pictureUs / 1000}ms " +
+                "gap=${lipSync.gapMs()}ms hold=${lipSync.totalHoldMs}ms trim=${lipSync.trimMs}ms on=${lipSync.enabled}")
+        }
+    }
 
     private fun _resetStats() {
         fps = 0; bitrateBps = 0; frameCount = 0; codecName = ""
@@ -121,6 +253,12 @@ class VideoRenderer(ctx: Context) {
     }
 
     fun feedFrame(data: ByteArray, ntpTimeNs: Long, isH265: Boolean) {
+        val q = queue ?: return
+        _enqueue(q, Frame(data, ntpTimeNs, isH265, _nowUs()))
+    }
+
+    private fun _decode(f: Frame, couldStartUs: Long) {
+        val data = f.data; val ntpTimeNs = f.ptsNs; val isH265 = f.h265
         synchronized(lock) {
             _updateStats(data.size)
             if (videoWidth == 0 || videoHeight == 0) return
@@ -136,6 +274,10 @@ class VideoRenderer(ctx: Context) {
 
             try {
                 if (codec == null) startCodec(isH265)
+                if (ntpTimeNs != 0L) {
+                    _fedAt[ntpTimeNs / 1000] = longArrayOf(_nowUs(), couldStartUs)
+                    if (_fedAt.size > MAX_IN_DECODER) _fedAt.remove(_fedAt.keys.first())
+                }
                 _feedToCodec(data, ntpTimeNs)
                 drainOutput()
             } catch (e: Exception) {
@@ -279,17 +421,34 @@ class VideoRenderer(ctx: Context) {
                     _ptsBaseUs = ptsUs
                     _wallBaseNs = System.nanoTime()
                 }
-                c.releaseOutputBuffer(idx, _wallBaseNs + (ptsUs - _ptsBaseUs) * 1000L)
+                var at = _wallBaseNs + (ptsUs - _ptsBaseUs) * 1000L
+                val now = System.nanoTime()
+                // the delay shrank since the anchor was set: keeping it would show frames late
+                if (at - now > MAX_EARLY_NS) { _ptsBaseUs = ptsUs; _wallBaseNs = now; at = now }
+                _measurePicture(ptsUs, (at - now).coerceAtLeast(0) / 1000)
+                c.releaseOutputBuffer(idx, at)
             } else {
+                _measurePicture(info.presentationTimeUs, 0)
                 c.releaseOutputBuffer(idx, true)
             }
         }
     }
 
-    fun release() = synchronized(lock) {
-        stopCodec()
-        pipeline.release()
-        _resetStats()
+    private fun _measurePicture(ptsUs: Long, untilShownUs: Long) {
+        val fed = _fedAt.remove(ptsUs) ?: return
+        val now = _nowUs()
+        val took = now - fed[0]
+        _decodeUs = if (_decodeUs == 0L) took else _decodeUs + (took - _decodeUs) / 16
+        val delay = now + untilShownUs + DISPLAY_US - ptsUs
+        if (delay in -MAX_PLAUSIBLE_US..MAX_PLAUSIBLE_US) lipSync.onPicture(delay, fed[0] - fed[1])
+    }
+
+    fun release() {
+        stopSession()
+        synchronized(lock) {
+            pipeline.release()
+            _resetStats()
+        }
     }
 
     private fun _recordOutputFrameTime() {
@@ -321,6 +480,16 @@ class VideoRenderer(ctx: Context) {
     companion object {
         private const val TAG = "VideoRenderer"
         private const val BENCH_TAG = "BENCHMARK"
+        private const val MAX_QUEUED = 300
+        private const val MAX_QUEUED_FPS = 120
+        private const val MAX_IN_DECODER = 64
+        private const val DRAIN_EVERY_MS = 4L
+        private const val SOUND_EVERY_MS = 200L
+        private const val SYNC_LOG_EVERY_MS = 5_000L
+        private const val MAX_PLAUSIBLE_US = 6_000_000L
+        // decoder output to light: GL copy, then the compositor's next refresh
+        private const val DISPLAY_US = 33_000L
+        private const val MAX_EARLY_NS = 34_000_000L
         private const val FEED_WAIT_US = 20_000L
         private const val FEED_RETRIES = 10
         private const val FIRST_FEED_RETRIES = 50

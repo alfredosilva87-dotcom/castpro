@@ -10,6 +10,7 @@
 #include <string>
 
 #include "audio_time.h"
+#include "pcm_tap.h"
 
 /*
  * lock-free SPSC ring of int16 samples (interleaved frames); positions are
@@ -145,7 +146,7 @@ private:
     }
 
     static constexpr int MIN_CUSHION_MS = 0;             // algorithm already enforces effective floor
-    static constexpr int MAX_CUSHION_MS = 1000;
+    static constexpr int MAX_CUSHION_MS = 350;           // more than this is a stall, not jitter: catch up instead
     static constexpr int BUCKET_MS = 5;                  // histogram granularity
     static constexpr int NBUCKETS = MAX_CUSHION_MS / BUCKET_MS;
     static constexpr int64_t BUCKET_NS = (int64_t)BUCKET_MS * 1000000LL;
@@ -213,7 +214,7 @@ public:
           // ring can't be reallocated mid-stream: size for worst-case backlog, i.e. cap
           // of largest reachable cushion + one throttle window of overshoot (trims are
           // throttled), 2x slack
-          mRing(2 * capOf(mTracker.ceil()) + (size_t)sampleRate * TRIM_THROTTLE_MS / 1000 * channels) {}
+          mRing(holdSamples(BURST_MS) + 2 * capOf(mTracker.ceil()) + holdSamples(MAX_HOLD_MS) + (size_t)sampleRate * TRIM_THROTTLE_MS / 1000 * channels) {}
 
     void noteOutputBufferFrames(int frames) { mTracker.noteOutputBufferFrames(frames); }
 
@@ -254,15 +255,44 @@ public:
             mMetrics.countDrop();
             return;
         }
+        if (mTap) mTap->write(pcm, samples / mChannels, mChannels, mSampleRate, ptsNs);
         mRing.write(pcm, samples);
         mExpectedPtsNs = ptsNs + durNs;
+        mHeadPtsNs.store(mExpectedPtsNs, std::memory_order_release);
+    }
+
+    // hears everything written, before the delay below; set before use, must outlive this
+    void setTap(PcmTap *tap) { mTap = tap; }
+
+    // extra delay on top of the jitter cushion, for a picture that arrives later than the
+    // sound or for captions that need time; any thread
+    void setHoldMs(int ms) {
+        mHold.store(holdSamples(std::min(std::max(ms, 0), MAX_HOLD_MS)), std::memory_order_relaxed);
+    }
+
+    // consumer: presentation time of the next sample read() returns, 0 = unknown
+    int64_t playPtsNs() const {
+        const int64_t head = mHeadPtsNs.load(std::memory_order_acquire);
+        if (head == 0 || mPriming) return 0;
+        return head - (int64_t)(mRing.available() / mChannels) * NS_PER_SEC / mSampleRate;
     }
 
     // consumer: pop frames*channels samples into out, silence-padded on underrun
     void read(int16_t *out, int32_t frames) {
         const size_t need = (size_t)frames * mChannels;
-        const size_t tuned = mTracker.target();
+        const size_t hold = mHold.load(std::memory_order_relaxed);
+        const size_t cushion = mTracker.target();
+        const size_t tuned = cushion + hold;
+        const size_t cap = capOf(cushion) + hold;  // hold is wanted, only the cushion may shrink
         const int64_t now = monoNs();
+
+        // hold changed: rebuild or shed the backlog once, the cushion logic keeps it there
+        if (hold != mAppliedHold) {
+            const size_t backlog = mRing.available();
+            if (hold > mAppliedHold && backlog < tuned) mPriming = true;
+            else if (hold < mAppliedHold && backlog > tuned) mRing.skip(backlog - tuned);
+            mAppliedHold = hold;
+        }
 
         // bound latency: cap tracks tuned cushion live so a calmed link sheds latency
         // without an underrun. each trim costs a glitch, so be conservative: trim only
@@ -270,13 +300,17 @@ public:
         // most once per TRIM_THROTTLE, and not within that window of an underrun
         // (trimming while rebuilding cushion is counterproductive)
         const size_t avail = mRing.available();
-        if (avail > capOf(tuned)) {
+        if (avail > cap) {
             if (mAboveCapSinceNs == 0) mAboveCapSinceNs = now;
         } else {
             mAboveCapSinceNs = 0;
         }
-        if (mAboveCapSinceNs != 0 && now - mAboveCapSinceNs >= TRIM_SUSTAIN_NS
-                && now - mLastTrimBlockNs >= TRIM_THROTTLE_NS) {
+        // a burst after a stall leaves far more than jitter ever needs: that is lag, not
+        // headroom, so shed it soon
+        const bool stale = avail > cap + (size_t)mSampleRate * STALE_MS / 1000 * mChannels;
+        const int64_t sustain = stale ? STALE_SUSTAIN_NS : TRIM_SUSTAIN_NS;
+        if (mAboveCapSinceNs != 0 && now - mAboveCapSinceNs >= sustain
+                && (stale || now - mLastTrimBlockNs >= TRIM_THROTTLE_NS)) {
             mRing.skip(avail - tuned);
             mMetrics.countTrim();
             mLastTrimBlockNs = now;
@@ -292,8 +326,8 @@ public:
             if (buffered == 0) mPrimeSilenceFrames = 0;
             else mPrimeSilenceFrames += (uint32_t)frames;
             // short sound can end before filling cushion; after holding partial data
-            // through 2x cushion of silence the sound is complete: play it
-            const uint32_t starveFrames = (uint32_t)(2 * tuned / mChannels);
+            // through hold + 2x cushion of silence the sound is complete: play it
+            const uint32_t starveFrames = (uint32_t)((2 * cushion + hold) / mChannels);
             const bool starved = buffered > 0 && mPrimeSilenceFrames >= starveFrames;
             // also keep priming on empty ring: with 0 cushion `buffered < tuned` is
             // never true, so we'd otherwise underrun on every empty read between sounds
@@ -346,11 +380,14 @@ public:
 
 private:
 
-    // latency ceiling for cushion: 2x, but never below TRIM_FLOOR_MS so tiny cushion
+    // latency ceiling for cushion: 2x up to MAX_SLACK_MS more, but never below TRIM_FLOOR_MS so tiny cushion
     // still gets slack before a trim (trim costs a glitch)
     size_t capOf(size_t cushionSamples) const {
-        return std::max(cushionSamples * 2, (size_t)mSampleRate * TRIM_FLOOR_MS / 1000 * mChannels);
+        const size_t slack = std::min(cushionSamples, (size_t)mSampleRate * MAX_SLACK_MS / 1000 * mChannels);
+        return std::max(cushionSamples + slack, (size_t)mSampleRate * TRIM_FLOOR_MS / 1000 * mChannels);
     }
+
+    size_t holdSamples(int ms) const { return (size_t)mSampleRate * ms / 1000 * mChannels; }
 
     void writeSilenceFrames(size_t frames) {
         int16_t zeros[512] = {0};  // 256 stereo frames per chunk
@@ -364,7 +401,12 @@ private:
 
     static constexpr int64_t SLACK_NS = 10'000'000LL;    // ignore <10ms gaps (NTP shift, rounding)
     static constexpr int64_t MAX_GAP_NS = 750'000'000LL; // >750ms = discontinuity, re-anchor
+    static constexpr int MAX_HOLD_MS = 4000;
+    static constexpr int BURST_MS = 3000;
     static constexpr int TRIM_FLOOR_MS = 30;             // min trim point even for tiny cushion
+    static constexpr int MAX_SLACK_MS = 120;
+    static constexpr int STALE_MS = 150;                 // this far above the cap is a stalled burst
+    static constexpr int64_t STALE_SUSTAIN_NS = 250'000'000LL;
     static constexpr int TRIM_THROTTLE_MS = 2000;        // min spacing between trims, and after underrun
     static constexpr int64_t TRIM_THROTTLE_NS = (int64_t)TRIM_THROTTLE_MS * 1'000'000LL;
     static constexpr int TRIM_SUSTAIN_MS = 2000;         // backlog must exceed cap this long before trim
@@ -372,6 +414,7 @@ private:
 
     const int mSampleRate;
     const int mChannels;
+    PcmTap *mTap = nullptr;
     DelayTracker mTracker;               // owns cushion policy; read live each read()
     SpscRing mRing;
     TimelineMetrics mMetrics;
@@ -382,6 +425,9 @@ private:
     std::atomic<bool> mUnderran{false};  // consumer->producer: underrun happened
 
     int64_t mExpectedPtsNs = 0;          // presentation time expected at write head
+    std::atomic<int64_t> mHeadPtsNs{0};  // same, published to consumer
+    std::atomic<size_t> mHold{0};        // requested extra delay, samples
+    size_t mAppliedHold = 0;             // consumer-only
 };
 
 #endif  // TIMELINE_BUFFER_H

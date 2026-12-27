@@ -30,6 +30,13 @@ bool audio_engine_configure(AudioEngine *engine, int cushionMs, int percentilePc
 /* sender volume as linear output gain, 1 = unity */
 void audio_engine_set_client_gain(AudioEngine *engine, float gain);
 
+/* copy of the sound for speech recognition, see pcm_tap.h; read returns bytes copied */
+void audio_engine_tap_enable(AudioEngine *engine, bool on);
+size_t audio_engine_tap_read(AudioEngine *engine, uint8_t *dst, size_t cap);
+
+/* extra playout delay in ms, to wait for a later picture or for captions */
+void audio_engine_set_hold(AudioEngine *engine, int ms);
+
 /* sender is switching audio formats */
 void audio_engine_on_format(AudioEngine *engine, int ct, int spf);
 

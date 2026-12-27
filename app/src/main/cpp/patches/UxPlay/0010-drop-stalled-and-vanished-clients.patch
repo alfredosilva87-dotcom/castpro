@@ -1,0 +1,49 @@
+diff --git a/lib/httpd.c b/lib/httpd.c
+index 56a3742..4cd19ff 100644
+--- a/lib/httpd.c
++++ b/lib/httpd.c
+@@ -21,6 +21,10 @@
+ #include <assert.h>
+ #include <stdbool.h>
+ #include <errno.h>
++#include <poll.h>
++#include <time.h>
++#include <netinet/in.h>
++#include <netinet/tcp.h>
+ 
+ #include "httpd.h"
+ #include "netutils.h"
+@@ -300,6 +304,13 @@ httpd_accept_connection(httpd_t *httpd, int server_fd, int is_ipv6)
+         return -1;
+     }
+ 
++    /* a sender that dropped off the network never closes: probe it, or it keeps its slot forever */
++    int on = 1, idle = 30, interval = 10, probes = 3;
++    setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &on, sizeof(on));
++    setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle));
++    setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof(interval));
++    setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &probes, sizeof(probes));
++
+     local_saddrlen = sizeof(local_saddr);
+     ret = getsockname(fd, (struct sockaddr *)&local_saddr, &local_saddrlen);
+     if (ret == -1) {
+@@ -498,7 +509,19 @@ httpd_thread(void *arg)
+             if (new_request) {
+                 int readstart = 0;
+                 new_request = 0;
++                struct timespec t0, t1;
++                clock_gettime(CLOCK_MONOTONIC, &t0);
+                 while (readstart < 8) {
++                    /* this thread serves everyone: a client that stalls here gets 1s, not forever */
++                    clock_gettime(CLOCK_MONOTONIC, &t1);
++                    int left = 1000 - (int) ((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
++                    struct pollfd pfd = { .fd = connection->socket_fd, .events = POLLIN };
++                    if (left <= 0 || poll(&pfd, 1, left) == 0) {
++                        logger_log(httpd->logger, LOGGER_WARNING, "client stalled on socket %d, closing",
++                                   connection->socket_fd);
++                        httpd_remove_connection(httpd, connection, 0);
++                        break;
++                    }
+                     int ret = recv(connection->socket_fd, buffer + readstart, sizeof(buffer) - readstart, 0);
+                     if (ret == 0) {
+                         logger_log(httpd->logger, LOGGER_DEBUG, "client closed connection on socket %d",

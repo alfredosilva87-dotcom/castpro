@@ -30,6 +30,8 @@ class VideoPipeline {
     private var aPos = 0
     private var aTex = 0
     private var uTexMatrix = 0
+    private var uSwap = 0
+    @Volatile var swapChroma = false
     private val texMatrix = FloatArray(16)
     private var hasFrame = false
 
@@ -152,6 +154,7 @@ class VideoPipeline {
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex)
         GLES20.glUniformMatrix4fv(uTexMatrix, 1, false, texMatrix, 0)
+        GLES20.glUniform1f(uSwap, if (swapChroma) 1f else 0f)
         GLES20.glEnableVertexAttribArray(aPos)
         GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, POS)
         GLES20.glEnableVertexAttribArray(aTex)
@@ -167,6 +170,7 @@ class VideoPipeline {
         aPos = GLES20.glGetAttribLocation(program, "aPos")
         aTex = GLES20.glGetAttribLocation(program, "aTex")
         uTexMatrix = GLES20.glGetUniformLocation(program, "uTexMatrix")
+        uSwap = GLES20.glGetUniformLocation(program, "uSwap")
         val tex = IntArray(1)
         GLES20.glGenTextures(1, tex, 0)
         oesTex = tex[0]
@@ -243,8 +247,17 @@ class VideoPipeline {
             "precision mediump float;\n" +
             "varying vec2 vTex;\n" +
             "uniform samplerExternalOES sTex;\n" +
+            "uniform float uSwap;\n" +
             "void main() {\n" +
-            "  gl_FragColor = texture2D(sTex, vTex);\n" +
+            "  vec4 c = texture2D(sTex, vTex);\n" +
+            "  if (uSwap > 0.5) {\n" +
+            // RGB -> BT.709 YCbCr, swap the chroma pair, back to RGB
+            "    float y = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));\n" +
+            "    float cr = (c.b - y) / 1.8556;\n" +
+            "    float cb = (c.r - y) / 1.5748;\n" +
+            "    c.rgb = clamp(vec3(y + 1.5748 * cr, y - 0.18732 * cb - 0.46812 * cr, y + 1.8556 * cb), 0.0, 1.0);\n" +
+            "  }\n" +
+            "  gl_FragColor = c;\n" +
             "}\n"
     }
 }

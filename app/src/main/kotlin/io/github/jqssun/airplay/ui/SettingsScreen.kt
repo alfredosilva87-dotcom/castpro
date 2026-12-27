@@ -15,7 +15,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
+import io.github.jqssun.airplay.ui.theme.LocalPalette
+import io.github.jqssun.airplay.ui.theme.accentText
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +47,15 @@ fun SettingsScreen(viewModel: MainViewModel) {
     val enforceSdr by viewModel.pref(Prefs.ENFORCE_SDR).collectAsState()
     val alacEnabled by viewModel.pref(Prefs.ALAC_ENABLED).collectAsState()
     val aacEnabled by viewModel.pref(Prefs.AAC_ENABLED).collectAsState()
+    val avSync by viewModel.pref(Prefs.AV_SYNC).collectAsState()
+    val avTrimMs by viewModel.pref(Prefs.AV_TRIM_MS).collectAsState()
+    val swapChroma by viewModel.pref(Prefs.SWAP_CHROMA).collectAsState()
+    val returnPrevious by viewModel.pref(Prefs.RETURN_PREVIOUS).collectAsState()
+    val captions by viewModel.pref(Prefs.CAPTIONS).collectAsState()
+    val captionsLang by viewModel.pref(Prefs.CAPTIONS_LANG).collectAsState()
+    val captionsCode by viewModel.pref(Prefs.CAPTIONS_CODE).collectAsState()
+    val remoteToSender by viewModel.pref(Prefs.REMOTE_TO_SENDER).collectAsState()
+    val wakeOnConnect by viewModel.pref(Prefs.WAKE_ON_CONNECT).collectAsState()
     val resolution by viewModel.pref(Prefs.RESOLUTION).collectAsState()
     val idlePreview by viewModel.pref(Prefs.IDLE_PREVIEW).collectAsState()
     val autoFullscreen by viewModel.pref(Prefs.AUTO_FULLSCREEN).collectAsState()
@@ -178,7 +192,35 @@ fun SettingsScreen(viewModel: MainViewModel) {
             }
         )
 
+        SettingSwitch(
+            title = stringResource(R.string.setting_return_previous),
+            description = stringResource(R.string.setting_return_previous_desc),
+            checked = returnPrevious,
+            onCheckedChange = { viewModel.set(Prefs.RETURN_PREVIOUS, it) }
+        )
+
+        SettingSwitch(
+            title = stringResource(R.string.setting_wake),
+            description = stringResource(R.string.setting_wake_desc),
+            checked = wakeOnConnect,
+            onCheckedChange = { viewModel.set(Prefs.WAKE_ON_CONNECT, it) }
+        )
+
+        SettingSwitch(
+            title = stringResource(R.string.setting_remote),
+            description = stringResource(R.string.setting_remote_desc),
+            checked = remoteToSender,
+            onCheckedChange = { viewModel.set(Prefs.REMOTE_TO_SENDER, it) }
+        )
+
         SectionHeader(stringResource(R.string.section_display))
+
+        SettingSwitch(
+            title = stringResource(R.string.setting_swap_chroma),
+            description = stringResource(R.string.setting_swap_chroma_desc),
+            checked = swapChroma,
+            onCheckedChange = { viewModel.set(Prefs.SWAP_CHROMA, it) }
+        )
 
         SettingSwitch(
             title = stringResource(R.string.setting_auto_fullscreen),
@@ -198,7 +240,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
             value = maxFps.toString(),
             presets = listOf("24" to "24", "30" to "30", "60" to "60", "120" to "120"),
             placeholder = stringResource(R.string.setting_max_fps_placeholder),
-            keyboardType = KeyboardType.Number,
+            range = 1..240,
             onValueChange = { it.toIntOrNull()?.let { v -> viewModel.set(Prefs.MAX_FPS, v) } }
         )
 
@@ -208,6 +250,66 @@ fun SettingsScreen(viewModel: MainViewModel) {
             checked = overscanned,
             onCheckedChange = { viewModel.set(Prefs.OVERSCANNED, it) }
         )
+
+        SectionHeader(stringResource(R.string.section_captions))
+
+        SettingSwitch(
+            title = stringResource(R.string.setting_captions),
+            description = stringResource(R.string.setting_captions_desc),
+            checked = captions,
+            onCheckedChange = { viewModel.set(Prefs.CAPTIONS, it) }
+        )
+
+        if (captions) {
+            SettingChips(
+                title = stringResource(R.string.setting_captions_lang),
+                description = stringResource(R.string.setting_captions_lang_desc),
+                options = listOf("pt-BR" to "Português", "en-US" to "English"),
+                value = captionsLang,
+                onValueChange = { viewModel.set(Prefs.CAPTIONS_LANG, it) }
+            )
+        }
+
+        SettingTextField(
+            label = stringResource(R.string.setting_captions_code),
+            value = captionsCode,
+            onCommit = { viewModel.set(Prefs.CAPTIONS_CODE, it.padStart(6, '0')) },
+            description = stringResource(R.string.setting_captions_code_desc),
+            range = 0..999_999
+        )
+
+        SectionHeader(stringResource(R.string.section_sync))
+
+        SettingSwitch(
+            title = stringResource(R.string.setting_av_sync),
+            description = stringResource(R.string.setting_av_sync_desc),
+            checked = avSync,
+            onCheckedChange = { viewModel.set(Prefs.AV_SYNC, it) }
+        )
+
+        if (avSync) {
+            fun trim(ms: Int) = viewModel.set(Prefs.AV_TRIM_MS, ms.coerceIn(Prefs.AV_TRIM_MS.range))
+            var trimVal by remember(avTrimMs) { mutableFloatStateOf(avTrimMs.toFloat()) }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.setting_av_trim)) },
+                supportingContent = {
+                    Column {
+                        Text(stringResource(R.string.setting_av_trim_desc))
+                        Slider(
+                            value = trimVal,
+                            onValueChange = { trimVal = it },
+                            onValueChangeFinished = { trim((trimVal / 20).roundToInt() * 20) },
+                            valueRange = -300f..300f,
+                            modifier = Modifier.dpadFocus().dpadAdjust(
+                                onLeft = { trim(avTrimMs - 20) },
+                                onRight = { trim(avTrimMs + 20) }
+                            )
+                        )
+                    }
+                },
+                trailingContent = { Text(stringResource(R.string.audio_delay_value, trimVal.roundToInt())) }
+            )
+        }
 
         SectionHeader(stringResource(R.string.section_decode))
 
@@ -461,7 +563,7 @@ private fun SectionHeader(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = LocalPalette.current.accentText(),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
     )
 }
@@ -494,7 +596,7 @@ private fun SettingResolution(
             Column {
                 Text(stringResource(R.string.setting_resolution_desc))
                 Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.keepSideways(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     @Composable
                     fun presetChip(key: String, label: String) = FilterChip(
                         selected = value == key && !editing,
@@ -570,7 +672,7 @@ private fun SettingTextField(
     range: IntRange? = null
 ) {
     var text by remember(value) { mutableStateOf(value) }
-    val valid = range == null || text.toIntOrNull()?.let { it in range } == true
+    val valid = if (range == null) text.isNotBlank() else text.toIntOrNull()?.let { it in range } == true
     fun save() {
         if (valid && text != value) onCommit(text)
     }
@@ -601,7 +703,7 @@ private fun SettingChipField(
     value: String,
     presets: List<Pair<String, String>>,
     placeholder: String,
-    keyboardType: KeyboardType = KeyboardType.Text,
+    range: IntRange,
     onValueChange: (String) -> Unit
 ) {
     val isPreset = presets.any { it.first == value }
@@ -626,15 +728,16 @@ private fun SettingChipField(
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = text,
-                        onValueChange = { text = it },
+                        onValueChange = { text = it.filter { c -> c.isDigit() }.take(4) },
                         singleLine = true,
+                        isError = text.isNotEmpty() && text.toIntOrNull()?.let { it in range } != true,
                         label = { Text(placeholder) },
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = keyboardType,
+                            keyboardType = KeyboardType.Number,
                             imeAction = ImeAction.Done
                         ),
                         keyboardActions = doneAndHide {
-                            if (text.isNotBlank()) {
+                            if (text.toIntOrNull()?.let { it in range } == true) {
                                 onValueChange(text)
                                 editing = false
                             }
@@ -647,6 +750,11 @@ private fun SettingChipField(
     )
 }
 
+// right on the last chip must stay put, not land on a chip rows away
+private fun Modifier.keepSideways() = focusProperties {
+    onExit = { if (requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
+}.focusGroup()
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChipRow(
@@ -655,7 +763,7 @@ private fun ChipRow(
     onSelect: (String) -> Unit,
     trailing: @Composable () -> Unit = {}
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(Modifier.keepSideways(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (key, label) ->
             FilterChip(
                 selected = value == key,

@@ -49,7 +49,11 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import io.github.jqssun.airplay.Prefs
+import androidx.compose.ui.unit.sp
 import io.github.jqssun.airplay.R
+import io.github.jqssun.airplay.RemoteCommand
+import io.github.jqssun.airplay.captions.CaptionState
+import io.github.jqssun.airplay.RemoteHint
 import io.github.jqssun.airplay.service.AirPlayService.ServerState
 import io.github.jqssun.airplay.ui.gestures.BrightnessState
 import io.github.jqssun.airplay.ui.gestures.DoubleTapIndicator
@@ -81,12 +85,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-private enum class Tab(val labelRes: Int, val icon: ImageVector) {
-    OVERVIEW(R.string.tab_overview, Icons.Default.Cast),
-    LOGS(R.string.tab_logs, Icons.AutoMirrored.Filled.Article),
-    SETTINGS(R.string.tab_settings, Icons.Default.Settings)
-}
-
 @Composable
 fun MainScreen(
     viewModel: MainViewModel,
@@ -96,7 +94,6 @@ fun MainScreen(
     onPip: () -> Unit = {},
     onLocalNetwork: () -> Unit = {}
 ) {
-    var tab by remember { mutableStateOf(Tab.OVERVIEW) }
     var fullscreen by remember { mutableStateOf(false) }
     val pin by viewModel.pinCode.collectAsState()
     val connections by viewModel.connectionCount.collectAsState()
@@ -136,6 +133,11 @@ fun MainScreen(
         if (videoPlaybackActive) fullscreen = false
     }
 
+    DisposableEffect(fullscreen) {
+        viewModel.mirrorFullscreen = fullscreen
+        onDispose { viewModel.mirrorFullscreen = false }
+    }
+
     val activity = LocalContext.current as? Activity
     val videoScreen = videoPlaybackActive || videoSessionPending
     LaunchedEffect(fullscreen, videoScreen) {
@@ -147,6 +149,15 @@ fun MainScreen(
         } else {
             controller.show(WindowInsetsCompat.Type.systemBars())
         }
+    }
+
+    // a phone that starts playing takes the TV over from the video library
+    val libraryPlayback by viewModel.library.playback.collectAsState()
+    val phoneTakesOver = mirroringActive || videoScreen || (audioOnly && connections > 0) || pin != null
+    LaunchedEffect(phoneTakesOver, libraryPlayback != null) { if (phoneTakesOver) viewModel.library.stop() }
+    if (libraryPlayback != null && !phoneTakesOver) {
+        LibraryPlayer(viewModel.library)
+        return
     }
 
     if (videoScreen) {
@@ -212,8 +223,9 @@ fun MainScreen(
             onDispose { brightnessState?.clearOverride() }
         }
         // orientation follows the video aspect; manual rotate holds until the next video
+        val fixedLandscape = isTv() // rotating a TV window stretches portrait video
         LaunchedEffect(videoPlaybackAspect) {
-            activity?.requestedOrientation = if (videoPlaybackAspect < 1f) {
+            if (!fixedLandscape) activity?.requestedOrientation = if (videoPlaybackAspect < 1f) {
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
             } else {
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -435,7 +447,7 @@ fun MainScreen(
                         contentScale = zoomState.contentScale,
                         isPipSupported = isPipSupported,
                         onRotateClick = {
-                            activity?.let {
+                            activity?.takeIf { !fixedLandscape }?.let {
                                 it.requestedOrientation =
                                     if (it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
                                         ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
@@ -516,36 +528,16 @@ fun MainScreen(
             onPip = onPip
         )
     } else {
-        Scaffold(
-            bottomBar = {
-                Column {
-                    AudioMiniController(
-                        viewModel,
-                        visible = audioOnly && connections > 0 && tab != Tab.OVERVIEW,
-                        onClick = { tab = Tab.OVERVIEW }
-                    )
-                    NavigationBar {
-                        Tab.entries.forEach { t ->
-                            NavigationBarItem(
-                                selected = tab == t,
-                                onClick = { tab = t },
-                                icon = { Icon(t.icon, null) },
-                                label = { Text(stringResource(t.labelRes)) },
-                                modifier = Modifier.dpadFocus()
-                            )
-                        }
-                    }
-                }
-            }
-        ) { padding ->
-            Box(modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
-                TabContent(
-                    tab, viewModel, video,
-                    onFullscreen = { fullscreen = true }, onPip = onPip, onLocalNetwork = onLocalNetwork,
-                    showAudioMode = audioOnly
-                )
-            }
-        }
+        val state by viewModel.serverState.collectAsState()
+        val network by viewModel.localNetwork.collectAsState()
+        val needsNetwork = state != ServerState.RUNNING && network != LocalNetworkAccess.GRANTED
+        CastShell(viewModel, session = if (connections > 0 || needsNetwork) ({
+            OverviewContent(
+                viewModel, video,
+                onFullscreen = { fullscreen = true }, onPip = onPip,
+                onLocalNetwork = onLocalNetwork, showAudioMode = audioOnly
+            )
+        }) else null)
     }
 
     // pin dialog
@@ -567,26 +559,6 @@ fun MainScreen(
         )
     }
 
-}
-
-@Composable
-private fun TabContent(
-    tab: Tab,
-    viewModel: MainViewModel,
-    video: @Composable () -> Unit,
-    onFullscreen: () -> Unit,
-    onPip: () -> Unit,
-    onLocalNetwork: () -> Unit,
-    showAudioMode: Boolean
-) {
-    when (tab) {
-        Tab.OVERVIEW -> OverviewContent(
-            viewModel, video,
-            onFullscreen = onFullscreen, onPip = onPip, onLocalNetwork = onLocalNetwork, showAudioMode = showAudioMode
-        )
-        Tab.LOGS -> LogsScreen(viewModel)
-        Tab.SETTINGS -> SettingsScreen(viewModel)
-    }
 }
 
 @Composable
@@ -664,7 +636,7 @@ private fun OverviewContent(
                 }
                 if (state == ServerState.RUNNING && mirroringActive) {
                     Row(modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                        IconButton(onClick = onPip, modifier = Modifier.dpadFocus()) {
+                        if (!tv) IconButton(onClick = onPip, modifier = Modifier.dpadFocus()) {
                             Icon(
                                 painterResource(R.drawable.ic_pip), contentDescription = stringResource(R.string.cd_pip),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -781,6 +753,7 @@ private fun FullscreenVideo(
     val debugEnabled by viewModel.pref(Prefs.DEBUG_ENABLED).collectAsState()
     val debugInfo by viewModel.debugInfo.collectAsState()
 
+    val tv = isTv()
     var controlsVisible by remember { mutableStateOf(true) }
     var tapTick by remember { mutableStateOf(0) }
     LaunchedEffect(tapTick) {
@@ -798,7 +771,7 @@ private fun FullscreenVideo(
     ) {
         video()
         androidx.compose.animation.AnimatedVisibility(
-            visible = controlsVisible,
+            visible = controlsVisible && !tv, // on TV the remote's Back leaves fullscreen
             modifier = Modifier.align(Alignment.TopEnd)
         ) {
             Row(modifier = Modifier.padding(8.dp)) {
@@ -819,6 +792,8 @@ private fun FullscreenVideo(
         if (debugEnabled) {
             DebugOverlay(debugInfo, Modifier.align(Alignment.TopStart).padding(8.dp))
         }
+        CaptionOverlay(viewModel, Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp))
+        RemoteHintOverlay(viewModel, Modifier.align(Alignment.TopCenter).padding(top = 36.dp))
         var showRes by remember { mutableStateOf(false) }
         LaunchedEffect(videoResolution) {
             if (videoResolution.isNotEmpty()) {
@@ -837,6 +812,56 @@ private fun FullscreenVideo(
                 color = Color.White.copy(alpha = 0.6f)
             )
         }
+    }
+}
+
+@Composable
+private fun CaptionOverlay(viewModel: MainViewModel, modifier: Modifier) {
+    val view by viewModel.captions.collectAsState()
+    // say what happened when the state changes, then only the words
+    var notice by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(view.state) {
+        notice = when (view.state) {
+            CaptionState.OFF -> null
+            CaptionState.SEARCHING -> R.string.captions_searching
+            CaptionState.ON -> R.string.captions_on
+            CaptionState.WRONG_CODE -> R.string.captions_wrong_code
+            CaptionState.NO_LANGUAGE -> R.string.captions_no_language
+        }
+        delay(5000)
+        notice = null
+    }
+    val text = view.text.ifEmpty { notice?.let { stringResource(it) } ?: return }
+    Text(
+        text, modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 16.dp, vertical = 8.dp),
+        color = Color.White, fontSize = 24.sp, lineHeight = 31.sp, textAlign = TextAlign.Center
+    )
+}
+
+// which button went to the sender, and whether it answered
+@Composable
+private fun RemoteHintOverlay(viewModel: MainViewModel, modifier: Modifier) {
+    val hint by viewModel.remoteHint.collectAsState()
+    val first = remember { viewModel.remoteHint.value?.seq ?: 0 } // from an earlier session
+    var shown by remember { mutableStateOf<RemoteHint?>(null) }
+    LaunchedEffect(hint) {
+        shown = hint?.takeIf { it.seq > first } ?: return@LaunchedEffect
+        delay(if (hint?.answered == false) 4000 else 1500)
+        shown = null
+    }
+    val h = shown ?: return
+    Row(
+        modifier.clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 22.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val (icon, label) = when (h.command) {
+            RemoteCommand.NEXT -> Icons.Default.SkipNext to R.string.remote_next
+            RemoteCommand.PREVIOUS -> Icons.Default.SkipPrevious to R.string.remote_previous
+            else -> Icons.Default.PlayArrow to R.string.remote_play_pause
+        }
+        Icon(icon, null, tint = Color.White)
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(if (h.answered == false) R.string.remote_no_answer else label), color = Color.White)
     }
 }
 
@@ -867,19 +892,6 @@ private fun HoldScanButton(
     ) {
         Icon(icon, contentDescription)
     }
-}
-
-@Composable
-@AndroidxOptIn(UnstableApi::class)
-private fun AudioMiniController(viewModel: MainViewModel, visible: Boolean, onClick: () -> Unit) {
-    if (!visible) return
-    val player = viewModel.dacpPlayer ?: return
-    val context = LocalContext.current
-    MiniController(
-        player,
-        bitmapLoader = remember { DataSourceBitmapLoader.Builder(context).build() },
-        onClick = onClick
-    )
 }
 
 @Composable

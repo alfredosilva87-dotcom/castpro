@@ -1,93 +1,60 @@
-# AirPlay Receiver for Android
+# CastPro
 
-[![Stars](https://img.shields.io/github/stars/jqssun/android-airplay-server)](https://github.com/jqssun/android-airplay-server)
-[![GitHub](https://img.shields.io/github/downloads/jqssun/android-airplay-server/total?label=GitHub&logo=GitHub)](https://github.com/jqssun/android-airplay-server/releases)
-[![license](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://github.com/jqssun/android-airplay-server/blob/main/LICENSE)
-[![build](https://img.shields.io/github/actions/workflow/status/jqssun/android-airplay-server/apk.yml?label=build)](https://github.com/jqssun/android-airplay-server/actions/workflows/apk.yml)
-[![release](https://img.shields.io/github/v/release/jqssun/android-airplay-server)](https://github.com/jqssun/android-airplay-server/releases)
+Sua TV ou projetor Android no **Espelhar Tela** do iPhone, iPad e Mac. Grátis, sem anúncios e sem assinatura.
 
-A fully featured free and open-source implementation of AirPlay for Android that turns your device into an AirPlay-compatible display and speaker, based on [UxPlay](https://github.com/FDH2/UxPlay). It is the first open-source AirPlay 2 receiver for Android and Android TV, and works with iOS/iPadOS, macOS devices as well as other sender implementations.
+![Tela inicial](docs/castpro-inicio.png)
 
-[<img height="48" alt="Get it on Google Play" src="https://jqssun.github.io/images/badges/google-play-store.svg">](https://play.google.com/store/apps/details?id=io.github.jqssun.airplay)
-[<img height="48" alt="Get it on F-Droid" src="https://jqssun.github.io/images/badges/fdroid.svg">](https://f-droid.org/packages/io.github.jqssun.airplay)
-[<img height="48" alt="Get it on GitHub" src="https://jqssun.github.io/images/badges/github.svg">](https://github.com/jqssun/android-airplay-server/releases/latest)
+## Baixar
 
-<video loop src='https://github.com/user-attachments/assets/79ed7c0c-0102-43cc-8816-4f00ce6a4199' alt="demo" width="200" style="display: block; margin: auto;"></video>
+| Para | Arquivo |
+|---|---|
+| **TV, projetor ou Fire TV** (Android 6 ou mais novo) | [CastPro.apk](../../releases/latest/download/CastPro.apk) |
+| **Mac**, opcional, para os vídeos e a legenda (Apple Silicon, macOS 26 ou mais novo) | [CastPro-Mac.zip](../../releases/latest/download/CastPro-Mac.zip) |
 
-## Compatibility
+O espelhamento funciona só com o app da TV. O do Mac serve para ver na TV os vídeos de uma pasta e para a legenda automática.
 
-- Android 7.0+, including Android TV
-- AirPlay devices on the same subnet, including iOS/iPadOS, macOS devices, or other sender implementations
+## Instalar no projetor ou na TV
 
-## Features
+**Pelo pendrive**
+1. Copie o `CastPro.apk` para um pendrive e ligue-o no projetor.
+2. Abra o gerenciador de arquivos do projetor e clique no `CastPro.apk`.
+3. Se ele avisar sobre fontes desconhecidas, abra as configurações que ele mostrar, permita e volte.
+4. Clique em **Instalar** e abra o CastPro.
 
-- Screen mirroring with H.264 and H.265 (HEVC) video decoding
-- Audio streaming with AAC-ELD, AAC-LC and ALAC audio decoding
-- Video playback with support for HLS, downloads, and remote controls
-- Music playback with track information, cover art, and remote controls
-- Support for Android TV with directional pad navigation and seeking controls
-- Support for Picture-in-Picture, automatic resolution and mode switching
-- Optional PIN authentication
-- Video resolution, overscan, and frame rate control
-- Audio latency control and support for software decoder fallback
-- Debug overlay with real-time statistics (FPS, bitrate, codec, resolution, frame count, audio volume, etc.)
-- Android native media session integration with notification controls
-- Wired secondary display for macOS/iPadOS devices over USB tethering
+**Pela internet**
+1. Na loja de apps do aparelho, instale um navegador ou o **Downloader**.
+2. Abra nele o link do `CastPro.apk` acima e instale.
 
-> [!WARNING]
-> DRM content (e.g. from the Apple TV application) is not supported.
+**Depois de instalar**, para a tela abrir sozinha quando o iPhone conectar: no CastPro, vá em **Configurações > Abrir ao conectar** e libere a permissão que ele pedir. Alguns projetores não têm essa opção; neles, abra o CastPro antes de espelhar.
 
-## Configure from ADB
+Não funciona em aparelhos sem Android, como os Fire TV com Vega OS e projetores com sistema próprio (Linux, VIDAA, webOS, Tizen).
 
-On devices without a display, settings can also be changed over ADB. The receiver is protected by `android.permission.DUMP` so regular installed apps cannot change them. Values are passed as text using `--es`. Using `adb shell`:
+## Usar
 
-```bash
-export KEY="server_name" VALUE="Speaker"
-am broadcast -n io.github.jqssun.airplay/.SettingsReceiver -a io.github.jqssun.airplay.SET_SETTING --es key "$KEY" --es value "$VALUE"
-```
+1. Deixe o iPhone e a TV no mesmo Wi-Fi e abra o CastPro na TV.
+2. No iPhone, abra a **Central de Controle** e toque em **Espelhar Tela**.
+3. Escolha o nome da TV.
 
-To list all settings with their current values as JSON:
+Netflix, Disney+ e outros apps protegidos ficam com a tela preta no espelhamento. É uma trava deles.
 
-```bash
-am start -n io.github.jqssun.airplay/.MainActivity
-am broadcast -n io.github.jqssun.airplay/.SettingsReceiver -a io.github.jqssun.airplay.LIST_SETTINGS
-```
+## Instalar no Mac
 
-## Implementation
+1. Abra o `CastPro-Mac.zip` e arraste o **CastPro Legendas** para Aplicativos.
+2. O app não é assinado pela Apple, então na primeira vez o Mac bloqueia. Vá em **Ajustes do Sistema > Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
+3. Na TV, abra **Vídeos** e digite o código de 6 números que aparece na janela do Mac.
 
-This application uses the C-based [UxPlay](https://github.com/FDH2/UxPlay) library to implement the AirPlay/RAOP protocol, with a JNI bridge to the Android application layer. Audio can be decoded via MediaCodec or a software ALAC decoder, while mirroring video is decoded via MediaCodec and rendered to a SurfaceView. HLS sessions are served through a local playlist proxy.
+Para capas de arquivos MKV, instale também o `ffmpeg` (`brew install ffmpeg`).
 
-When using USB tethering, the Android device can act as a reliable secondary display over a wired connection. Apple devices natively support USB tethering over CDC-NCM, so on Android devices that default to RNDIS, you may need to switch to CDC-NCM over ADB:
+## Privacidade
 
-```bash
-adb shell settings put global tether_force_usb_functions 1
-```
+Nada passa por servidores nossos. Só o nome das séries é consultado fora da sua rede, no [TVmaze](https://www.tvmaze.com) (CC BY-SA), para trazer as sinopses. Dá para desligar na janela do Mac.
 
-```mermaid
-flowchart LR
-    AppleDevice["Apple Device (Sender)"]
-    UxPlay["UxPlay (C/JNI)<br/>RAOP + mDNS<br/>FairPlay + HLS"]
-    AndroidApp["Android (Receiver)<br/>MediaCodec + AudioTrack<br/>ExoPlayer (HLS)"]
+## English
 
-    AppleDevice -- "RAOP / HLS" --> UxPlay
-    UxPlay --> AndroidApp
-```
+Free AirPlay receiver for Android TVs, projectors and Fire TV. Install `CastPro.apk` from the latest release, open it, and pick the TV under Screen Mirroring on your iPhone. The app speaks Portuguese and English.
 
-CMake is used for native C/C++ components under [`app/src/main/cpp`](app/src/main/cpp). Submodules must be initialized before building. 
+## Código e licença
 
-```bash
-git submodule update --init --recursive
-./gradlew assembleDebug
-```
+[GPL-3.0](LICENSE). Feito em cima de [android-airplay-server](https://github.com/jqssun/android-airplay-server), de jqssun, e do [UxPlay](https://github.com/FDH2/UxPlay). O README original está em [docs/README-base.md](docs/README-base.md).
 
-Check out the [CI](https://github.com/jqssun/android-airplay-server/blob/main/.github/workflows/apk.yml) for more details on reproducible builds.
-
-## Credits
-
-- [UxPlay](https://github.com/FDH2/UxPlay) for the AirPlay/RAOP server implementation
-- [FFmpeg](https://ffmpeg.org) for the lossless audio decoder
-- [Next Player](https://github.com/anilbeesetti/nextplayer) for the video player
-
----
-
-Disclaimer: This project is not affiliated with Apple Inc.
+Compilar: `git clone --recurse-submodules`, depois `./empacotar.sh`. Para assinar com a sua chave, veja o README original.

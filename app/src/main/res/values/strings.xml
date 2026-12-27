@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AirPlay Server</string>
+    <string name="app_name" translatable="false">CastPro</string>
 
     <!-- Notification -->
-    <string name="notification_channel">AirPlay Service</string>
-    <string name="notification_title">AirPlay Server Running</string>
-    <string name="notification_text">Accepting AirPlay connections</string>
+    <string name="notification_channel">Mirroring receiver</string>
+    <string name="notification_title">CastPro is ready</string>
+    <string name="notification_text">Waiting for an iPhone, iPad or Mac</string>
     <string name="notification_pin_title">AirPlay PIN Required</string>
     <string name="notification_pin_text">PIN: %1$s</string>
     <string name="stop_service">Stop</string>
 
     <!-- Tabs -->
-    <string name="tab_overview">Overview</string>
+    <string name="tab_overview">Home</string>
     <string name="tab_logs">Logs</string>
     <string name="tab_settings">Settings</string>
 
@@ -84,7 +84,7 @@
     <string name="section_developer">Developer</string>
 
     <!-- Settings: Server -->
-    <string name="setting_server_name">Server name</string>
+    <string name="setting_server_name">TV name on your iPhone</string>
     <string name="setting_server_port">Server port</string>
     <string name="setting_auto_start">Start server automatically</string>
     <string name="setting_auto_start_desc">Start the AirPlay server when the app launches</string>
@@ -201,4 +201,123 @@
     <string name="debug_audio_glitch">Glitch: trim=%1$d drop=%2$d sil=%3$d ur=%4$d xrun=%5$d</string>
     <string name="debug_audio_decode">Decode: %1$s</string>
     <string name="debug_clients">Senders: %1$d</string>
+
+    <string name="tagline">Connect. Mirror. Enjoy.</string>
+    <string name="nav_connect">How to connect</string>
+    <string name="nav_about">About</string>
+    <string name="hero_a">Screen mirroring</string>
+    <string name="hero_b">in</string>
+    <string name="nav_connect_short">Connect</string>
+    <string name="nav_themes_short">Themes</string>
+    <string name="band_24">2.4 GHz</string>
+    <string name="hero_c">high definition</string>
+    <string name="hero_sub">Your iPhone, iPad or Mac on the TV, wirelessly, with nothing to install on the device.</string>
+    <string name="badge_free">No ads</string>
+    <string name="badge_nopay">No subscription</string>
+    <string name="badge_private">Stays on your network</string>
+    <string name="ready_title">Ready to connect</string>
+    <string name="ready_desc">On your iPhone, this TV shows up as</string>
+    <string name="starting_title">Receiver stopped</string>
+    <string name="starting_desc">Start it so the TV shows up on your iPhone.</string>
+    <string name="steps_title">On your iPhone or iPad</string>
+    <string name="step_1">Open Control Center</string>
+    <string name="step_2">Tap Screen Mirroring</string>
+    <string name="step_3">Choose %1$s</string>
+    <string name="card_game">Game mode</string>
+    <string name="net_wifi">Wi-Fi</string>
+    <string name="net_wired">Wired</string>
+    <string name="net_none">No network</string>
+    <string name="quality_max">Maximum</string>
+    <string name="online">Online</string>
+    <string name="offline">Stopped</string>
+    <string name="guide_iphone">iPhone and iPad</string>
+    <string name="guide_iphone_steps">1. Join the same Wi-Fi as the TV.\n2. Swipe down from the top right corner.\n3. Tap Screen Mirroring (two rectangles).\n4. Choose %1$s.</string>
+    <string name="guide_mac">Mac</string>
+    <string name="guide_mac_steps">1. Click Control Center at the top of the screen.\n2. Open Screen Mirroring.\n3. Choose %1$s.</string>
+    <string name="guide_android">Android and Windows</string>
+    <string name="guide_android_steps">Use the mirroring built into Fire TV:\n1. Hold the Home button on the remote and choose Mirroring.\n2. On Android, open Cast or Smart View. On Windows, press Windows + K.\nThe device needs Miracast.</string>
+    <string name="guide_video">Send only the video</string>
+    <string name="guide_video_steps">1. Open the video in Safari, Photos or YouTube.\n2. Tap the AirPlay icon.\n3. Choose %1$s.\nYour phone stays free while the TV plays.</string>
+    <string name="guide_note">Not showing up? Check that both are on the same Wi-Fi and that it is not a guest network. Netflix, Disney+ and other protected apps show a black screen: use their app on the TV instead.</string>
+    <string name="themes_title">Choose a theme</string>
+    <string name="language_title">Language</string>
+    <string name="language_auto">Automatic</string>
+    <string name="about_body">CastPro receives screen mirroring, video and music from iPhone, iPad and Mac. There are no ads, no subscription and no data collection: everything stays on your network. Only the names of series are looked up outside it, in the TVmaze catalogue (CC BY-SA), for their synopses.</string>
+    <string name="about_license">Free software, GPL-3.0 license. Based on AirPlay Receiver (jqssun) and UxPlay (FDH2). Uses FFmpeg, OpenSSL and libplist. AirPlay, iPhone, iPad and Mac are trademarks of Apple. This app is not affiliated with Apple or Amazon.</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="setting_swap_chroma">Fix swapped colors</string>
+    <string name="setting_swap_chroma_desc">Turn on if blue looks orange on the TV</string>
+    <string name="setting_return_previous">Return to the previous app</string>
+    <string name="setting_return_previous_desc">When mirroring ends, the TV goes back to what was open</string>
+    <string name="setting_wake">Wake the TV on connect</string>
+    <string name="setting_wake_desc">Turns the screen on when a device starts mirroring. Needs opening on connect</string>
+    <string name="section_sync">Lip sync</string>
+    <string name="setting_av_sync">Sync voice and picture</string>
+    <string name="setting_av_sync_desc">Measures both delays and holds back whichever is early</string>
+    <string name="setting_av_trim">Fine tuning</string>
+    <string name="setting_av_trim_desc">Lips move before the voice: press right. Voice comes first: press left.</string>
+    <string name="setting_remote">Control the phone with the TV remote</string>
+    <string name="setting_remote_desc">While mirroring: OK or play pauses, fast forward goes to the next one and rewind to the previous. Next and previous depend on the app</string>
+    <string name="remote_play_pause">Play / pause</string>
+    <string name="remote_next">Next</string>
+    <string name="remote_previous">Previous</string>
+    <string name="remote_no_answer">The device did not answer</string>
+    <string name="section_captions">Captions</string>
+    <string name="setting_captions">Live captions</string>
+    <string name="setting_captions_desc">Your Mac writes what is said. Sound and picture stay 2 seconds behind the phone, so turn it off for games. The menu button turns it on and off while mirroring</string>
+    <string name="setting_captions_lang">Spoken language</string>
+    <string name="setting_captions_lang_desc">Language of the video, not of the app</string>
+    <string name="setting_captions_code">Code shown on the Mac</string>
+    <string name="setting_captions_code_desc">Used for captions and for the Videos screen. CastPro Legendas must be open on a Mac on the same Wi-Fi</string>
+    <string name="captions_searching">Captions: looking for the Mac…</string>
+    <string name="captions_on">Captions on</string>
+    <string name="captions_wrong_code">Captions: the code does not match the Mac</string>
+    <string name="captions_no_language">Captions: this language is not installed on the Mac</string>
+    <string name="nav_library">Videos</string>
+    <string name="library_title">Your videos</string>
+    <string name="library_setup">1. On the Mac, open CastPro Legendas.\n2. In its window, check that the folder is the one with your videos.\n3. Type here the 6-digit code shown there.</string>
+    <string name="library_wrong_code">The code does not match the Mac. Check it and type it again.</string>
+    <string name="library_erase">Erase</string>
+    <string name="library_searching">Looking for the Mac…</string>
+    <string name="library_not_found">Mac not found</string>
+    <string name="library_not_found_desc">It must be on, on the same Wi-Fi, with CastPro Legendas open. Still looking.</string>
+    <string name="library_no_folder">No videos here</string>
+    <string name="library_no_folder_desc">On the Mac, open the CastPro Legendas window and put videos in the folder shown there.</string>
+    <string name="library_continue">Continue watching</string>
+    <string name="library_watched">Watched</string>
+    <string name="player_no_connection">Lost the connection to the Mac.\nCheck that it is on and press OK to try again.</string>
+    <string name="player_unreadable">The TV cannot open this video.\nPress ⏩ for the next one or Back to leave.</string>
+    <string name="player_no_sound">The TV cannot play the sound format of this video</string>
+    <string name="player_subs_on">Subtitles on</string>
+    <string name="player_subs_off">Subtitles off</string>
+    <string name="player_subs_none">This video has no subtitles</string>
+    <string name="player_up_next">Up next in %1$d s</string>
+    <string name="player_next">Up next: %1$s</string>
+    <string name="player_keys">OK pauses   ·   ◀ ▶ 10 s   ·   ⏪ ⏩ changes video   ·   ☰ subtitles</string>
+    <string name="card_library">My videos</string>
+    <string name="card_library_sub">Films and series from your Mac folder</string>
+    <string name="card_captions">Voice captions</string>
+    <string name="card_captions_off">Off. Your Mac writes what is said</string>
+    <string name="card_captions_pt">On, in Portuguese</string>
+    <string name="card_captions_en">On, in English</string>
+    <string name="card_quality">Mirroring quality</string>
+    <string name="card_quality_sub">%1$s. Press OK to change</string>
+    <string name="card_game_on">On: sound responds faster</string>
+    <string name="card_game_off">Off. Turn on only for games</string>
+    <string name="library_offline">Looking for the Mac… these are the covers from last time.</string>
+    <string name="library_series">Series</string>
+    <string name="library_films">Films and other videos</string>
+    <string name="library_episodes">%1$d videos</string>
+    <string name="library_watch">Watch</string>
+    <string name="library_resume">Resume</string>
+    <string name="library_resume_ep">Resume %1$s</string>
+    <string name="library_watch_ep">Watch %1$s</string>
+    <string name="library_ep">E%1$d</string>
+    <string name="library_season_ep">S%1$d E%2$d</string>
+    <string name="library_season">Season %1$d</string>
+    <string name="library_left">%1$s left</string>
+    <string name="library_episode">Episode %1$d</string>
+    <string name="series_more">Full synopsis</string>
+    <string name="series_less">Show less</string>
+    <string name="series_episodes">Episodes</string>
 </resources>

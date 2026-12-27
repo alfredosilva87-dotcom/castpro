@@ -57,6 +57,7 @@ object Prefs {
     const val PORTRAIT = "portrait"; const val LANDSCAPE = "landscape"
     const val FALLBACK_MAC_ADDRESS = "fallback_mac_address"
     val ADAPTIVE_PERCENTILES = intArrayOf(80, 85, 90, 95, 99)
+    const val Q1080 = "1920x1080"; const val Q720 = "1280x720"
     private val SIZE = Regex("[1-9]\\d{0,4}x[1-9]\\d{0,4}")
 
     private val _all = mutableListOf<Pref<*>>()
@@ -72,8 +73,8 @@ object Prefs {
 
     fun forced(v: String) = when (v) { ON -> true; OFF -> false; else -> null }
 
-    val SERVER_NAME = str("server_name", "Android AirPlay", restart = true)
-    val SERVER_PORT = int("server_port", 7000, 1..65535, restart = true)
+    val SERVER_NAME = str("server_name", "CastPro", restart = true) { it.isNotBlank() }
+    val SERVER_PORT = int("server_port", 7000, 1024..65535, restart = true) // apps cannot open lower ports
     val AUTO_START = bool("auto_start", true)
     val BOOT_AUTO_START = bool("boot_auto_start", true)
     val RUN_IN_BACKGROUND = bool("run_in_background", true)
@@ -90,6 +91,8 @@ object Prefs {
     // slider step 0..4 mapping to arrival-delay percentile the cushion targets;
     // lower = less latency, higher = more stable
     val AUDIO_ADAPTIVE_STEP = int("audio_adaptive_step", 3, ADAPTIVE_PERCENTILES.indices)
+    // step to go back to when game mode ends
+    val AUDIO_STEP_BEFORE_GAME = int("audio_step_before_game", 3, ADAPTIVE_PERCENTILES.indices)
     val OBOE_BUFFER_FRAMES = int("oboe_buffer_frames", 0, 0..8192)
     val ALAC_ENABLED = bool("alac_enabled", false, restart = true)
     val FORCE_SW_ALAC = bool("force_sw_alac", true)
@@ -97,7 +100,7 @@ object Prefs {
     val AAC_ENABLED = bool("aac_enabled", true, restart = true)
     // on: sender volume drives receiver volume; off: volume = receiver volume x sender volume
     val SYNC_CLIENT_VOLUME = bool("sync_client_volume", true)
-    val RESOLUTION = str("resolution", AUTO, restart = true) { it in setOf(AUTO, PORTRAIT, LANDSCAPE) || SIZE.matches(it) }
+    val RESOLUTION = str("resolution", Q1080, restart = true) { it in setOf(AUTO, PORTRAIT, LANDSCAPE) || SIZE.matches(it) }
     val MAX_FPS = int("max_fps", 60, 1..Int.MAX_VALUE, restart = true)
     val OVERSCANNED = bool("overscanned", false, restart = true)
     val REQUIRE_PIN = bool("require_pin", false, restart = true)
@@ -113,5 +116,21 @@ object Prefs {
     val ADVERTISE_MIRRORING = bool("advertise_mirroring", true, restart = true)
     val ADVERTISE_AUDIO = bool("advertise_audio", true, restart = true)
     val LAUNCH_ON_CONNECT = bool("launch_on_connect", true)
+    val THEME = str("theme", "castpro")
+    val LANGUAGE = str("language", AUTO) { it in setOf(AUTO, "pt-BR", "en") }
+    // some decoder + GPU pairs (Fire TV MT8696 + PowerVR) sample NV12 as NV21
+    val SWAP_CHROMA = bool("swap_chroma", false)
+    // lip sync: measures sound and picture delay, holds back whichever is early
+    val AV_SYNC = bool("av_sync", true)
+    // delay the receiver can't see (projector, speaker): > 0 sound is heard late, < 0 early
+    val AV_TRIM_MS = int("av_trim_ms", 0, -300..300)
+    val RETURN_PREVIOUS = bool("return_previous", true)
+    // while mirroring, the TV remote pauses and skips on the sender
+    val REMOTE_TO_SENDER = bool("remote_to_sender", true)
+    val CAPTIONS = bool("captions", false)
+    val CAPTIONS_LANG = str("captions_lang", "pt-BR") { it in setOf("pt-BR", "en-US") }
+    val CAPTIONS_CODE = str("captions_code", "") { it.isEmpty() || Regex("\\d{6}").matches(it) }
+    val CAPTIONS_HOST = str("captions_host", "") // ip:port, only if the computer is not found by itself
+    val WAKE_ON_CONNECT = bool("wake_on_connect", true)
     val USB_ONLY = bool("usb_only", false, restart = true)
 }

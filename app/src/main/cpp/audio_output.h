@@ -28,10 +28,12 @@ public:
 
     void setClientGain(float g) { mClientGain.store(g, std::memory_order_relaxed); }
 
-    oboe::DataCallbackResult onAudioReady(oboe::AudioStream *, void *audioData,
+    oboe::DataCallbackResult onAudioReady(oboe::AudioStream *stream, void *audioData,
                                           int32_t numFrames) override {
         auto *out = static_cast<int16_t *>(audioData);
+        const int64_t firstPts = mTimeline->playPtsNs();
         mTimeline->read(out, numFrames);
+        measureDelay(stream, firstPts);
 
         const float gain = mClientGain.load(std::memory_order_relaxed);
         if (gain < 1.0f) {
@@ -43,8 +45,35 @@ public:
 
     void onErrorAfterClose(oboe::AudioStream *, oboe::Result error) override;  // needs AudioOutput
 
+    // how long after its presentation time a sound leaves the device, us; NO_DELAY = unknown
+    static constexpr int32_t NO_DELAY = INT32_MIN;
+    int32_t playDelayUs() const { return mDelayUs.load(std::memory_order_relaxed); }
+
 private:
     friend class AudioOutput;
+
+    // firstPts: presentation time of the block just filled. it is heard once everything
+    // already queued in the stream has played
+    void measureDelay(oboe::AudioStream *stream, int64_t firstPts) {
+        if (firstPts == 0) return;
+        const int64_t now = monoNs();
+        if (now - mMeasuredAtNs < MEASURE_EVERY_NS) return;
+        mMeasuredAtNs = now;
+        const auto lat = stream->calculateLatencyMillis();
+        const double latMs = lat ? lat.value()
+                : 1000.0 * stream->getBufferSizeInFrames() / stream->getSampleRate();
+        if (latMs < 0 || latMs > 1000) return;
+        const int64_t us = (realNs() - firstPts) / 1000 + (int64_t)(latMs * 1000);
+        if (us < -2'000'000 || us > 6'000'000) return;  // clocks not synced yet
+        const int32_t old = mDelayUs.load(std::memory_order_relaxed);
+        const bool snap = old == NO_DELAY || us - old > SNAP_US || old - us > SNAP_US;
+        mDelayUs.store(snap ? (int32_t)us : (int32_t)(old + (us - old) / 8), std::memory_order_relaxed);
+    }
+
+    static constexpr int64_t MEASURE_EVERY_NS = 100'000'000LL;
+    static constexpr int64_t SNAP_US = 60'000;
+    int64_t mMeasuredAtNs = 0;  // callback thread only
+    std::atomic<int32_t> mDelayUs{NO_DELAY};
 
     std::shared_ptr<TimelineBuffer> mTimeline;
     std::shared_ptr<LogSink> mLog;
@@ -93,6 +122,7 @@ public:
     void stop() {
         std::lock_guard<std::mutex> lk(mLock);
         mClosing.store(true);
+        mCallbacks->mDelayUs.store(OboeCallbacks::NO_DELAY, std::memory_order_relaxed);
         if (mStream) {
             mStream->stop();
             mStream->close();
@@ -105,6 +135,7 @@ public:
     // packed: nests into AudioDebugData with fixed layout
     struct __attribute__((packed)) Debug {
         int32_t xrun;  // cumulative
+        int32_t delayUs;  // OboeCallbacks::playDelayUs
     };
     Debug debugInfo() {
         std::unique_lock<std::mutex> lk(mLock, std::try_to_lock);
@@ -112,7 +143,7 @@ public:
             auto r = mStream->getXRunCount();
             if (r) mLastXrun = r.value();
         }
-        return Debug{mLastXrun};
+        return Debug{mLastXrun, mCallbacks->playDelayUs()};
     }
 
 private:

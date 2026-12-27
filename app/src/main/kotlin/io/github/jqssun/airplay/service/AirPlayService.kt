@@ -40,8 +40,11 @@ import io.github.jqssun.airplay.get
 import io.github.jqssun.airplay.hasLocalNetwork
 import io.github.jqssun.airplay.observe
 import io.github.jqssun.airplay.realDisplaySize
+import io.github.jqssun.airplay.withAppLanguage
 import io.github.jqssun.airplay.audio.DacpController
 import io.github.jqssun.airplay.audio.DacpPlayer
+import io.github.jqssun.airplay.captions.CaptionClient
+import io.github.jqssun.airplay.captions.CaptionConfig
 import io.github.jqssun.airplay.audio.DmapParser
 import io.github.jqssun.airplay.audio.TrackInfo
 import io.github.jqssun.airplay.audio.VolumeBroadcast
@@ -63,7 +66,9 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
@@ -171,6 +176,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         private set
     lateinit var dacpPlayer: DacpPlayer
         private set
+    lateinit var captions: CaptionClient
+        private set
     private val _mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var _coverArtBytes: ByteArray? = null
     private var mediaSession: MediaSessionCompat? = null
@@ -214,6 +221,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         super.onBind(intent)
         return LocalBinder()
     }
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(base.withAppLanguage())
 
     override fun onCreate() {
         super.onCreate()
@@ -331,6 +340,34 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             prefs.audioConfigFlow()
                 .debounce(AUDIO_CONFIG_DEBOUNCE_MS)
                 .collect { audioRenderer.updateConfig(it) }
+        }
+        lifecycleScope.launch {
+            prefs.observe { this[Prefs.SWAP_CHROMA] }.collect { videoRenderer.swapChroma = it }
+        }
+        lifecycleScope.launch {
+            prefs.observe { this[Prefs.LANGUAGE] }.drop(1).collect { _updateMediaNotification() }
+        }
+        videoRenderer.soundDelayUs = { audioRenderer.audioDebug()?.playDelayUs?.toLong() }
+        videoRenderer.holdSound = audioRenderer::setHold
+        captions = CaptionClient(
+            this,
+            tap = audioRenderer::setTap,
+            readTap = audioRenderer::readTap,
+            positionUs = { audioRenderer.audioDebug()?.playDelayUs?.let { System.currentTimeMillis() * 1000 - it } },
+            onDelay = { videoRenderer.baseDelayMs = it }
+        )
+        lifecycleScope.launch {
+            combine(_mirroringActive, prefs.observe {
+                val code = this[Prefs.CAPTIONS_CODE]
+                if (!this[Prefs.CAPTIONS] || code.isEmpty()) null
+                else CaptionConfig(this[Prefs.CAPTIONS_LANG], code, this[Prefs.CAPTIONS_HOST])
+            }) { mirroring, cfg -> cfg.takeIf { mirroring } }.collect { captions.run(it) }
+        }
+        lifecycleScope.launch {
+            prefs.observe { this[Prefs.AV_SYNC] to this[Prefs.AV_TRIM_MS] }.collect { (on, trim) ->
+                videoRenderer.lipSync.enabled = on
+                videoRenderer.lipSync.trimMs = trim
+            }
         }
         lifecycleScope.launch {
             prefs.observe { this[Prefs.SYNC_CLIENT_VOLUME] }.collect {
@@ -525,7 +562,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     private fun _restartServer() {
-        if (_serverState.value != ServerState.RUNNING) return
+        // ERROR too: the setting just changed may be the fix, e.g. a port that was taken
+        if (_serverState.value == ServerState.STOPPED) return
         _shutdown()
         _startServer(ensureServiceStarted = false)
         if (_serverState.value != ServerState.RUNNING) stopSelf()
@@ -625,6 +663,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     override fun onDestroy() {
         stopServer()
+        captions.run(null)
         dacpPlayer.release()
         mediaReceiver?.let {
             try { unregisterReceiver(it) } catch (_: Exception) {}
@@ -797,7 +836,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         val firstConnection = _connectionCount.value == 0
         _connectionCount.value++
         log("Sender connected (${_connectionCount.value})")
-        if (firstConnection && shouldLaunchOnConnect()) launchMainActivity()
+        if (firstConnection) {
+            if (prefs[Prefs.WAKE_ON_CONNECT]) _wakeScreen()
+            if (shouldLaunchOnConnect()) launchMainActivity()
+        }
     }
 
     override fun onConnectionDestroy() {
@@ -827,6 +869,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             mediaSession?.isActive = false
             _refreshDacpPlayer()
             _updateMediaNotification()
+            // a sender may reconnect while its owner types the pin, so give it a while
+            _mainHandler.removeCallbacks(_dropPin)
+            _mainHandler.postDelayed(_dropPin, PIN_KEEP_MS)
         }
         log("Sender disconnected (${_connectionCount.value})")
     }
@@ -1002,6 +1047,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _mainHandler.post { dacpPlayer.refresh() }
     }
 
+    private val _dropPin = Runnable { if (_connectionCount.value == 0 && _lastPin != null) clearPin() }
+
     private fun clearPin() {
         _lastPin = null
         pinCallback?.invoke(null)
@@ -1111,6 +1158,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         val info = _trackInfo.value
         val isAudio = _audioOnly.value && info.title.isNotEmpty()
 
+        val text = applicationContext.withAppLanguage() // language can change while we run
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentIntent(pi)
@@ -1132,20 +1180,32 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             }
         } else {
             if (_lastPin != null) {
-                builder.setContentTitle(getString(R.string.notification_pin_title))
-                    .setContentText(getString(R.string.notification_pin_text, _lastPin))
+                builder.setContentTitle(text.getString(R.string.notification_pin_title))
+                    .setContentText(text.getString(R.string.notification_pin_text, _lastPin))
             } else {
-                builder.setContentTitle(getString(R.string.notification_title))
-                    .setContentText(getString(R.string.notification_text))
+                builder.setContentTitle(text.getString(R.string.notification_title))
+                    .setContentText(text.getString(R.string.notification_text))
             }
         }
         return builder.build()
+    }
+
+    // a TV in standby needs the screen lit before the activity can show anything
+    @Suppress("DEPRECATION")
+    private fun _wakeScreen() {
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        // no isInteractive shortcut: it is true during the screensaver, which must also end
+        runCatching {
+            pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "airplay:wake")
+                .acquire(WAKE_HOLD_MS)
+        }.onFailure { Log.w(TAG, "wake failed", it) }
     }
 
     private fun launchMainActivity() {
         Handler(Looper.getMainLooper()).post {
             val launchIntent = Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                .putExtra(EXTRA_SUMMONED, !MainActivity.visible)
             try {
                 startActivity(launchIntent)
             } catch (e: Exception) {
@@ -1183,6 +1243,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         private const val CLIENT_VOL_TIMEOUT_MS = 800L
         private const val CHANNEL_ID = "airplay_service"
         private const val NOTIFICATION_ID = 1
+        private const val WAKE_HOLD_MS = 5_000L
+        private const val PIN_KEEP_MS = 15_000L
+        const val EXTRA_SUMMONED = "summoned"
         const val ACTION_PLAY_PAUSE = "io.github.jqssun.airplay.PLAY_PAUSE"
         const val ACTION_NEXT = "io.github.jqssun.airplay.NEXT"
         const val ACTION_PREV = "io.github.jqssun.airplay.PREV"

@@ -3,6 +3,7 @@ package io.github.jqssun.airplay
 import android.Manifest
 import android.app.PictureInPictureParams
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
@@ -11,12 +12,15 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Rational
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -29,7 +33,9 @@ import io.github.jqssun.airplay.viewmodel.LocalNetworkAccess
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -61,9 +67,32 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { if (it.isNotEmpty()) _syncLocalNetwork(requested = true) }
 
+    // true while the TV is showing us only because a sender connected
+    private var summoned = false
+    // "run in background" is off and we stopped the receiver, not the person
+    private var stoppedInBackground = false
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(base.withAppLanguage())
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(AirPlayService.EXTRA_SUMMONED, false)) summoned = true
+    }
+
+    // using the remote with no sender around means the person wants to stay here
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && viewModel.connectionCount.value == 0) summoned = false
+        if (viewModel.mirrorKey(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        summoned = savedInstanceState?.getBoolean(KEY_SUMMONED) ?: intent.getBooleanExtra(AirPlayService.EXTRA_SUMMONED, false)
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            lifecycleScope.launch { viewModel.pref(Prefs.WAKE_ON_CONNECT).collect { setTurnScreenOn(it) } }
+        }
 
         val missing = buildList {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !_granted(Manifest.permission.POST_NOTIFICATIONS)) {
@@ -95,6 +124,24 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        lifecycleScope.launch {
+            var before = 0
+            viewModel.connectionCount.collectLatest { now ->
+                val ended = before > 0 && now == 0
+                before = now
+                if (!ended) return@collectLatest
+                delay(RETURN_GRACE_MS) // a reconnect inside the grace cancels this
+                if (summoned && viewModel.pref(Prefs.RETURN_PREVIOUS).value) {
+                    summoned = false
+                    moveTaskToBack(true)
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.pref(Prefs.LANGUAGE).drop(1).collect { recreate() }
+        }
+
         // auto-enter pre-declared in pip params
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             lifecycleScope.launch {
@@ -109,7 +156,8 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            AirPlayTheme {
+            val theme by viewModel.pref(Prefs.THEME).collectAsState()
+            AirPlayTheme(theme) {
                 MainScreen(
                     viewModel = viewModel,
                     isInPip = isInPip.value,
@@ -164,11 +212,30 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         _syncLocalNetwork()
+        if (stoppedInBackground) { stoppedInBackground = false; _autoStart() }
         _refreshForeground()
     }
 
+    override fun onResume() {
+        super.onResume()
+        visible = true
+    }
+
+    // paused, not stopped: a translucent app such as TV Settings may be covering us
+    override fun onPause() {
+        super.onPause()
+        visible = false
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_SUMMONED, summoned)
+    }
+
+    private val hasPip by lazy { packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) }
+
     fun enterPip() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !hasPip) return
         enterPictureInPictureMode(_pipParams())
     }
 
@@ -199,12 +266,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (!isChangingConfigurations) viewModel.library.pause()
         // never stop mid-session
         if (!viewModel.pref(Prefs.RUN_IN_BACKGROUND).value && !isChangingConfigurations &&
             viewModel.serverState.value == AirPlayService.ServerState.RUNNING &&
             viewModel.connectionCount.value == 0) {
+            stoppedInBackground = true
             viewModel.stopServer()
         }
+    }
+
+    companion object {
+        private const val RETURN_GRACE_MS = 2_500L
+        private const val KEY_SUMMONED = "summoned"
+
+        // read by the service: a session only "summons" us when we were not already on screen
+        @Volatile var visible = false
+            private set
     }
 
     override fun onDestroy() {

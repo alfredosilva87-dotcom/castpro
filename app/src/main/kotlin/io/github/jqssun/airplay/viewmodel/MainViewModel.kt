@@ -2,6 +2,12 @@ package io.github.jqssun.airplay.viewmodel
 
 import android.app.Application
 import android.content.Context
+import android.view.KeyEvent
+import io.github.jqssun.airplay.RemoteCommand
+import io.github.jqssun.airplay.captions.CaptionView
+import io.github.jqssun.airplay.library.Library
+import io.github.jqssun.airplay.RemoteHint
+import io.github.jqssun.airplay.remoteCommand
 import android.content.Intent
 import android.os.SystemClock
 import android.view.Surface
@@ -46,6 +52,8 @@ data class AudioDebug(
     val decodeMaxUs: Int,
     val decodeHeld: Int,
     val decodeErrors: Int,
+    // how late sound leaves the device after its presentation time; null = not measured
+    val playDelayUs: Int? = null,
 )
 
 data class DebugInfo(
@@ -82,6 +90,47 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
     private val logFile = File(app.filesDir, "airplay_logs.txt")
     private var service: AirPlayService? = null
     val dacpPlayer: Player? get() = service?.dacpPlayer
+
+    val library = Library(app, { prefs[Prefs.CAPTIONS_CODE] }, { prefs[Prefs.CAPTIONS_HOST] })
+
+    override fun onCleared() { library.stop() }
+
+    private val _captions = MutableStateFlow(CaptionView())
+    val captions: StateFlow<CaptionView> = _captions.asStateFlow()
+    private var _captionsJob: Job? = null
+
+    // mirror is on the whole screen, so the remote has nothing of ours to operate
+    @Volatile var mirrorFullscreen = false
+    private val _remoteHint = MutableStateFlow<RemoteHint?>(null)
+    val remoteHint: StateFlow<RemoteHint?> = _remoteHint.asStateFlow()
+
+    // true = the key was for the sender
+    fun mirrorKey(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_MENU && mirrorFullscreen && pref(Prefs.CAPTIONS_CODE).value.isNotEmpty()) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) set(Prefs.CAPTIONS, !pref(Prefs.CAPTIONS).value)
+            return true
+        }
+        val command = remoteCommand(event.keyCode) ?: return false
+        if (!mirrorFullscreen || !pref(Prefs.REMOTE_TO_SENDER).value) return false
+        val svc = service ?: return false
+        if (!svc.mirroringActive.value || svc.audioOnly.value || svc.videoPlaybackActive.value) return false
+        val dacp = svc.dacpController ?: return false
+        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return true
+        val hint = RemoteHint(command, (_remoteHint.value?.seq ?: 0) + 1)
+        _remoteHint.value = hint
+        val sent = when (command) {
+            RemoteCommand.PLAY_PAUSE -> dacp.playPause()
+            RemoteCommand.PLAY -> dacp.play()
+            RemoteCommand.PAUSE -> dacp.pause()
+            RemoteCommand.NEXT -> dacp.nextItem()
+            RemoteCommand.PREVIOUS -> dacp.prevItem()
+        }
+        sent.addListener({
+            val ok = try { sent.get(); true } catch (_: Exception) { false }
+            _remoteHint.compareAndSet(hint, hint.copy(answered = ok))
+        }, Runnable::run)
+        return true
+    }
 
     fun audioScanBegin(forward: Boolean) {
         service?.dacpController?.let { if (forward) it.beginFastForward() else it.beginRewind() }
@@ -261,6 +310,8 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
     // service binding
     fun bindService(svc: AirPlayService) {
         service = svc
+        _captionsJob?.cancel()
+        _captionsJob = viewModelScope.launch { svc.captions.view.collect { _captions.value = it } }
         updateFromService()
     }
 

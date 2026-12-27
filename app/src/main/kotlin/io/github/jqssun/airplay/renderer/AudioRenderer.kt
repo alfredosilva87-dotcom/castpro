@@ -18,6 +18,7 @@ class AudioRenderer {
         serverHandle = server
         pushConfig()
         NativeBridge.nativeServerAudioSetClientGain(serverHandle, clientGain)
+        if (tapOn) NativeBridge.nativeServerAudioTapEnable(serverHandle, true)
     }
 
     @Synchronized
@@ -81,10 +82,29 @@ class AudioRenderer {
         val maxUs = buf.int
         val held = buf.short.toInt() and 0xFFFF
         val xrun = buf.int
+        val delayUs = buf.int
         val decodeErrors = buf.int
         return AudioDebug(backlogMs, tunedCushionMs, trims, drops, silences, underruns, xrun,
-                          meanUs, maxUs, held, decodeErrors)
+                          meanUs, maxUs, held, decodeErrors, delayUs.takeIf { it != Int.MIN_VALUE })
     }
+
+    // extra playout delay while the picture is the late one
+    @Synchronized
+    fun setHold(ms: Int) {
+        if (serverHandle != 0L) NativeBridge.nativeServerAudioSetHold(serverHandle, ms)
+    }
+
+    private var tapOn = false
+
+    @Synchronized
+    fun setTap(on: Boolean) {
+        tapOn = on
+        if (serverHandle != 0L) NativeBridge.nativeServerAudioTapEnable(serverHandle, on)
+    }
+
+    @Synchronized
+    fun readTap(buf: java.nio.ByteBuffer): Int =
+        if (serverHandle == 0L) 0 else NativeBridge.nativeServerAudioTapRead(serverHandle, buf)
 
     @Synchronized
     fun setFormat(ct: Int, spf: Int) {
@@ -95,7 +115,7 @@ class AudioRenderer {
     }
 
     companion object {
-        // must be >= native sizeof(AudioDebugData) (38 B)
+        // must be >= native sizeof(AudioDebugData) (42 B)
         private const val DEBUG_BUF_BYTES = 64
         const val CT_ALAC = 2
         const val CT_AAC_LC = 4

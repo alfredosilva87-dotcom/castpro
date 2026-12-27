@@ -47,7 +47,8 @@ fun Modifier.dpadFocus(shape: Shape = RoundedCornerShape(12.dp)): Modifier = com
 fun Modifier.dpadAdjust(onLeft: () -> Unit, onRight: () -> Unit): Modifier = composed {
     val focus = LocalFocusManager.current
     onPreviewKeyEvent { e ->
-        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        // the slider acts on key up as well and would put its old value back
+        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent e.key == Key.DirectionLeft || e.key == Key.DirectionRight
         when (e.key) {
             Key.DirectionLeft -> { onLeft(); true }
             Key.DirectionRight -> { onRight(); true }

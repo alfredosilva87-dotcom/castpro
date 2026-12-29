@@ -33,8 +33,11 @@ android {
         applicationId = "app.castpro.tv"
         minSdk = 23
         targetSdk = 37
-        versionCode = 12
-        versionName = "1.6.1"
+        versionCode = 13
+        versionName = "1.7.0"
+        // where new versions come from; -PupdateBase=… points a test build somewhere else
+        val updateBase = providers.gradleProperty("updateBase").getOrElse("https://github.com/alfredosilva87-dotcom/castpro/releases")
+        buildConfigField("String", "UPDATE_BASE", "\"$updateBase\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         externalNativeBuild {
@@ -87,6 +90,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
         prefab = true
     }
 }

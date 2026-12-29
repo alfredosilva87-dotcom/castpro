@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instalar o CastPro</title>
+<meta name="description" content="Espelhe o iPhone na TV ou no projetor Android. Grátis e sem anúncios.">
+<meta property="og:title" content="CastPro: espelhe o iPhone na TV">
+<meta property="og:description" content="Grátis, sem anúncios. Instale na TV, no projetor ou no Fire TV.">
+<meta property="og:image" content="https://alfredosilva87-dotcom.github.io/castpro/castpro-inicio.png">
+<style>
+:root{--bg:#071512;--card:#0e211d;--line:#1f3a34;--text:#eef7f4;--muted:#a3bab3;--accent:#2fe0b0;--on:#04211a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 "Avenir Next","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:680px;margin:0 auto;padding:28px 20px 56px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{font-weight:700;font-size:20px}
+h1{font-size:clamp(28px,7vw,42px);line-height:1.12;margin:30px 0 10px;text-wrap:balance}
+h2{font-size:21px;margin:0 0 4px}
+p{margin:0 0 14px}
+.muted{color:var(--muted)}
+a{color:var(--accent)}
+button,.btn{font:inherit;font-weight:650;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:13px 20px;min-height:48px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
+:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 34px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.tabs button{padding:12px 8px;font-size:15px;line-height:1.25}
+.tabs [aria-selected=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+ol{padding-left:24px;margin:14px 0 0}
+li{margin-bottom:14px;padding-left:4px}
+.code{display:block;font-size:clamp(40px,14vw,68px);font-weight:750;letter-spacing:.08em;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--accent)}
+.link{display:block;overflow-wrap:anywhere;font-size:19px;font-weight:650;color:var(--accent)}
+section{margin-top:34px}
+details{border-top:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:650}
+details p{margin:10px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">CastPro</span><button id="lang" type="button">English</button></header>
+
+<div data-l="pt">
+<h1>Espelhe o iPhone na sua TV ou projetor</h1>
+<p class="muted">Grátis e sem anúncios. Leva uns 5 minutos, e só precisa fazer uma vez.</p>
+<div class="row"><a class="btn main" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro.apk">Baixar o CastPro</a><button type="button" class="share">Enviar para alguém</button></div>
+<h2>Onde você vai instalar?</h2>
+<div class="tabs" role="tablist">
+<button role="tab" data-t="loja">TV ou projetor com loja de apps</button><button role="tab" data-t="fire">Fire TV</button><button role="tab" data-t="usb">Projetor sem loja</button>
+</div>
+<div class="panel" data-p="loja"><ol>
+<li>Na TV, abra a loja de apps e instale o <b>Downloader</b>, de ícone laranja.</li>
+<li>Abra o Downloader e digite:<span class="target"></span></li>
+<li>Se a TV avisar sobre fontes desconhecidas, abra as configurações que ela mostrar e permita o Downloader.</li>
+<li>Clique em <b>Instalar</b> e depois em <b>Abrir</b>.</li></ol></div>
+<div class="panel" data-p="fire"><ol>
+<li>Na busca do Fire TV, procure <b>Downloader</b> e instale.</li>
+<li>Abra o Downloader e digite:<span class="target"></span></li>
+<li>Se ele pedir, vá em <b>Configurações &gt; Minha Fire TV &gt; Opções do desenvolvedor &gt; Instalar apps desconhecidos</b> e ligue o Downloader.</li>
+<li>Clique em <b>Instalar</b> e depois em <b>Abrir</b>.</li></ol>
+<p class="muted">Os Fire TV mais novos usam o sistema Vega OS e não aceitam o CastPro. Veja em Configurações &gt; Minha Fire TV &gt; Sobre: se aparecer “Fire OS”, funciona.</p></div>
+<div class="panel" data-p="usb"><ol>
+<li>No computador, toque em <b>Baixar o CastPro</b>, aqui em cima.</li>
+<li>Copie o arquivo <b>CastPro.apk</b> para um pendrive e coloque no projetor.</li>
+<li>No projetor, abra o gerenciador de arquivos e clique no <b>CastPro.apk</b>.</li>
+<li>Permita fontes desconhecidas, se ele pedir, e clique em <b>Instalar</b>.</li></ol>
+<p class="muted">Se o projetor tiver navegador, abra esta página nele e toque em Baixar o CastPro. Assim nem precisa do pendrive.</p></div>
+<section><h2>Depois de instalar</h2><ol>
+<li>Deixe o iPhone e a TV no mesmo Wi-Fi e abra o CastPro na TV.</li>
+<li>No iPhone, abra a <b>Central de Controle</b> e toque em <b>Espelhar Tela</b>.</li>
+<li>Escolha o nome da TV.</li></ol></section>
+<section><h2>Dúvidas</h2>
+<details><summary>Funciona no meu projetor?</summary><p>Precisa ter Android 6 ou mais novo. Se ele tem loja de apps ou instala apps por pendrive, é bem provável que funcione. Projetores com sistema próprio não aceitam.</p></details>
+<details><summary>Como atualizo?</summary><p>No CastPro, abra <b>Sobre</b> e clique em <b>Atualizar</b> quando houver versão nova. O app fecha ao terminar; se não voltar sozinho, é só abrir de novo.</p></details>
+<details><summary>Netflix aparece com a tela preta</summary><p>É uma trava da própria Netflix, e de outros apps protegidos. Use o app deles direto na TV.</p></details>
+<details><summary>Preciso do app do Mac?</summary><p>Só para ver na TV os vídeos do seu Mac e para a legenda automática. <a href="https://github.com/alfredosilva87-dotcom/castpro#instalar-no-mac">Veja como instalar</a>.</p></details></section>
+</div>
+
+<div data-l="en" hidden>
+<h1>Mirror your iPhone to your TV or projector</h1>
+<p class="muted">Free, no ads. It takes about 5 minutes, and only once.</p>
+<div class="row"><a class="btn main" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro.apk">Download CastPro</a><button type="button" class="share">Send to someone</button></div>
+<h2>Where are you installing it?</h2>
+<div class="tabs" role="tablist">
+<button role="tab" data-t="loja">TV or projector with an app store</button><button role="tab" data-t="fire">Fire TV</button><button role="tab" data-t="usb">Projector without a store</button>
+</div>
+<div class="panel" data-p="loja"><ol>
+<li>On the TV, open the app store and install <b>Downloader</b>, the orange one.</li>
+<li>Open Downloader and type:<span class="target"></span></li>
+<li>If the TV warns about unknown sources, open the settings it shows and allow Downloader.</li>
+<li>Choose <b>Install</b>, then <b>Open</b>.</li></ol></div>
+<div class="panel" data-p="fire"><ol>
+<li>Search for <b>Downloader</b> on the Fire TV and install it.</li>
+<li>Open Downloader and type:<span class="target"></span></li>
+<li>If asked, go to <b>Settings &gt; My Fire TV &gt; Developer options &gt; Install unknown apps</b> and turn on Downloader.</li>
+<li>Choose <b>Install</b>, then <b>Open</b>.</li></ol>
+<p class="muted">The newest Fire TVs run Vega OS and cannot run CastPro. Look in Settings &gt; My Fire TV &gt; About: if it says “Fire OS”, it works.</p></div>
+<div class="panel" data-p="usb"><ol>
+<li>On a computer, use <b>Download CastPro</b> above.</li>
+<li>Copy <b>CastPro.apk</b> to a USB stick and plug it into the projector.</li>
+<li>On the projector, open the file manager and select <b>CastPro.apk</b>.</li>
+<li>Allow unknown sources if asked, then choose <b>Install</b>.</li></ol>
+<p class="muted">If the projector has a browser, open this page there and use Download CastPro. No USB stick needed.</p></div>
+<section><h2>Once installed</h2><ol>
+<li>Keep the iPhone and the TV on the same Wi-Fi and open CastPro on the TV.</li>
+<li>On the iPhone, open <b>Control Center</b> and tap <b>Screen Mirroring</b>.</li>
+<li>Pick the name of the TV.</li></ol></section>
+<section><h2>Questions</h2>
+<details><summary>Will it work on my projector?</summary><p>It needs Android 6 or newer. If it has an app store or installs apps from USB, it very likely works. Projectors with a system of their own cannot run it.</p></details>
+<details><summary>How do I update?</summary><p>In CastPro, open <b>About</b> and choose <b>Update</b> when there is a new version. The app closes when it is done; open it again if it does not come back by itself.</p></details>
+<details><summary>Netflix shows a black screen</summary><p>That is a lock by Netflix and other protected apps. Use their own app on the TV.</p></details>
+<details><summary>Do I need the Mac app?</summary><p>Only to watch videos stored on your Mac and for live captions. <a href="https://github.com/alfredosilva87-dotcom/castpro#instalar-no-mac">How to install it</a>.</p></details></section>
+</div>
+</main>
+<script>
+// Downloader code (go.aftvnews.com). While empty, the page shows the address to type instead.
+const CODE = "";
+const PAGE = "alfredosilva87-dotcom.github.io/castpro";
+const all = s => [...document.querySelectorAll(s)];
+all(".target").forEach(e => { e.className = CODE ? "code" : "link"; e.textContent = CODE || PAGE; });
+if (!CODE) all(".target,.link").forEach(e => {
+  const n = document.createElement("span");
+  n.textContent = e.closest("[data-l]").dataset.l === "pt" ? "Na página que abrir, clique em Baixar o CastPro." : "On the page that opens, choose Download CastPro.";
+  e.after(n);
+});
+function tab(t) {
+  all("[data-t]").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
+  all("[data-p]").forEach(p => p.hidden = p.dataset.p !== t);
+}
+function lang(l) {
+  all("[data-l]").forEach(d => d.hidden = d.dataset.l !== l);
+  document.documentElement.lang = l === "pt" ? "pt-BR" : "en";
+  document.title = l === "pt" ? "Instalar o CastPro" : "Install CastPro";
+  document.getElementById("lang").textContent = l === "pt" ? "English" : "Português";
+}
+let now = (navigator.language || "pt").toLowerCase().startsWith("pt") ? "pt" : "en";
+all("[data-t]").forEach(b => b.onclick = () => tab(b.dataset.t));
+document.getElementById("lang").onclick = () => lang(now = now === "pt" ? "en" : "pt");
+all(".share").forEach(b => b.onclick = async () => {
+  const url = "https://" + PAGE + "/";
+  if (navigator.share) { try { await navigator.share({ title: "CastPro", url }); } catch {} return; }
+  const old = b.textContent;
+  try { await navigator.clipboard.writeText(url); b.textContent = now === "pt" ? "Link copiado" : "Link copied"; }
+  catch { b.textContent = PAGE; }
+  setTimeout(() => b.textContent = old, 2500);
+});
+lang(now); tab(/AFT|Fire TV/i.test(navigator.userAgent) ? "fire" : "loja");
+</script>
+</body>
+</html>

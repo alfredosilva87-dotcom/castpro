@@ -4,6 +4,8 @@ Sua TV ou projetor Android no **Espelhar Tela** do iPhone, iPad e Mac. Grátis, 
 
 ![Tela inicial](docs/castpro-inicio.png)
 
+**[Instalar passo a passo](https://alfredosilva87-dotcom.github.io/castpro/)**: a mesma página serve para iPhone, Android, Mac e Windows.
+
 ## Baixar
 
 | Para | Arquivo |
@@ -24,6 +26,8 @@ O espelhamento funciona só com o app da TV. O do Mac serve para ver na TV os v�
 **Pela internet**
 1. Na loja de apps do aparelho, instale um navegador ou o **Downloader**.
 2. Abra nele o link do `CastPro.apk` acima e instale.
+
+**Para atualizar depois:** no CastPro, abra **Sobre** e clique em **Atualizar**.
 
 **Depois de instalar**, para a tela abrir sozinha quando o iPhone conectar: no CastPro, vá em **Configurações > Abrir ao conectar** e libere a permissão que ele pedir. Alguns projetores não têm essa opção; neles, abra o CastPro antes de espelhar.
 
@@ -47,7 +51,7 @@ Para capas de arquivos MKV, instale também o `ffmpeg` (`brew install ffmpeg`).
 
 ## Privacidade
 
-Nada passa por servidores nossos. Só o nome das séries é consultado fora da sua rede, no [TVmaze](https://www.tvmaze.com) (CC BY-SA), para trazer as sinopses. Dá para desligar na janela do Mac.
+Nada passa por servidores nossos. O app só consulta duas coisas fora da sua rede, e dá para desligar as duas: o nome das séries, no [TVmaze](https://www.tvmaze.com) (CC BY-SA), para trazer as sinopses, e esta página, para saber se há versão nova.
 
 ## English
 

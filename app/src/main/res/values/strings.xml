@@ -242,7 +242,7 @@
     <string name="themes_title">Choose a theme</string>
     <string name="language_title">Language</string>
     <string name="language_auto">Automatic</string>
-    <string name="about_body">CastPro receives screen mirroring, video and music from iPhone, iPad and Mac. There are no ads, no subscription and no data collection: everything stays on your network. Only the names of series are looked up outside it, in the TVmaze catalogue (CC BY-SA), for their synopses.</string>
+    <string name="about_body">CastPro receives screen mirroring, video and music from iPhone, iPad and Mac. There are no ads, no subscription and no data collection: everything stays on your network. Only the names of series are looked up outside it, in the TVmaze catalogue (CC BY-SA), for their synopses, and the project page is asked whether there is a new version.</string>
     <string name="about_license">Free software, GPL-3.0 license. Based on AirPlay Receiver (jqssun) and UxPlay (FDH2). Uses FFmpeg, OpenSSL and libplist. AirPlay, iPhone, iPad and Mac are trademarks of Apple. This app is not affiliated with Apple or Amazon.</string>
     <string name="about_version">Version %1$s</string>
     <string name="setting_swap_chroma">Fix swapped colors</string>
@@ -320,4 +320,17 @@
     <string name="series_more">Full synopsis</string>
     <string name="series_less">Show less</string>
     <string name="series_episodes">Episodes</string>
+    <string name="update_now">Update to %1$s</string>
+    <string name="update_check">Check for a new version</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_latest">You have the latest version</string>
+    <string name="update_no_answer">Could not check. Try again</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_confirm">Installing… the app will close</string>
+    <string name="update_failed">It did not work. Try again</string>
+    <string name="update_tell">Tell me about new versions</string>
+    <string name="on_word">On</string>
+    <string name="off_word">Off</string>
+    <string name="share_title">Install on another TV</string>
+    <string name="share_sub">Point your phone at the code. The page works on iPhone, Android, Mac and Windows.</string>
 </resources>

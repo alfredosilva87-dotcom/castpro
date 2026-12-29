@@ -193,7 +193,7 @@
     <string name="themes_title">Escolha o tema</string>
     <string name="language_title">Idioma</string>
     <string name="language_auto">Automático</string>
-    <string name="about_body">CastPro recebe espelhamento de tela, vídeo e música do iPhone, iPad e Mac. Não tem anúncios, assinatura nem coleta de dados: tudo acontece dentro da sua rede. Só o nome das séries é consultado fora dela, no catálogo TVmaze (CC BY-SA), para trazer as sinopses.</string>
+    <string name="about_body">CastPro recebe espelhamento de tela, vídeo e música do iPhone, iPad e Mac. Não tem anúncios, assinatura nem coleta de dados: tudo acontece dentro da sua rede. Só o nome das séries é consultado fora dela, no catálogo TVmaze (CC BY-SA), para trazer as sinopses, e a página do projeto, para saber se há versão nova.</string>
     <string name="about_license">Software livre, licença GPL-3.0. Baseado em AirPlay Receiver (jqssun) e UxPlay (FDH2). Usa FFmpeg, OpenSSL e libplist. AirPlay, iPhone, iPad e Mac são marcas da Apple. Este app não é afiliado à Apple nem à Amazon.</string>
     <string name="about_version">Versão %1$s</string>
     <string name="setting_swap_chroma">Corrigir cores trocadas</string>
@@ -271,4 +271,17 @@
     <string name="series_more">Sinopse completa</string>
     <string name="series_less">Recolher</string>
     <string name="series_episodes">Episódios</string>
+    <string name="update_now">Atualizar para %1$s</string>
+    <string name="update_check">Procurar versão nova</string>
+    <string name="update_checking">Procurando…</string>
+    <string name="update_latest">Você já tem a versão mais nova</string>
+    <string name="update_no_answer">Não deu para verificar. Tentar de novo</string>
+    <string name="update_downloading">Baixando… %1$d%%</string>
+    <string name="update_confirm">Instalando… o app vai fechar</string>
+    <string name="update_failed">Não deu certo. Tentar de novo</string>
+    <string name="update_tell">Avisar quando sair versão nova</string>
+    <string name="on_word">Ligado</string>
+    <string name="off_word">Desligado</string>
+    <string name="share_title">Instalar em outra TV</string>
+    <string name="share_sub">Aponte o celular para o código. A página serve para iPhone, Android, Mac e Windows.</string>
 </resources>

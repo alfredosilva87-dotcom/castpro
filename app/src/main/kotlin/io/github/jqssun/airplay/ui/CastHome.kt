@@ -63,6 +63,7 @@ import io.github.jqssun.airplay.ui.theme.LocalPalette
 import io.github.jqssun.airplay.ui.theme.PALETTES
 import io.github.jqssun.airplay.ui.theme.accentText
 import io.github.jqssun.airplay.ui.theme.Palette as AppPalette
+import io.github.jqssun.airplay.update.Updater
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import kotlinx.coroutines.delay
 
@@ -94,6 +95,8 @@ fun CastShell(viewModel: MainViewModel, session: (@Composable () -> Unit)?) {
     val p = LocalPalette.current
     var dest by rememberSaveable { mutableStateOf(if (viewModel.library.lastPlayed != null) Dest.LIBRARY else Dest.HOME) }
     val navFocus = remember { FocusRequester() }
+    val tellNew by viewModel.pref(Prefs.UPDATE_CHECK).collectAsState()
+    LaunchedEffect(tellNew) { if (tellNew) while (true) { Updater.check(quiet = true); delay(3_600_000) } }
     LaunchedEffect(Unit) { if (dest != Dest.LIBRARY) navFocus.requestFocusUntilLanded() }
     BackHandler(enabled = dest != Dest.HOME) {
         dest = Dest.HOME
@@ -114,7 +117,7 @@ fun CastShell(viewModel: MainViewModel, session: (@Composable () -> Unit)?) {
                         Dest.CONNECT -> ConnectPage(viewModel)
                         Dest.THEMES -> ThemesPage(viewModel)
                         Dest.SETTINGS -> SettingsScreen(viewModel)
-                        Dest.ABOUT -> AboutPage()
+                        Dest.ABOUT -> AboutPage(viewModel)
                     }
                 }
             }
@@ -208,7 +211,7 @@ private fun HomePage(viewModel: MainViewModel, onLibrary: () -> Unit) {
                 viewModel.set(Prefs.RESOLUTION, when (res) { Prefs.Q1080 -> Prefs.Q720; Prefs.Q720 -> Prefs.AUTO; else -> Prefs.Q1080 })
             }
         }
-        StatusBar()
+        StatusBar(viewModel)
     }
 }
 
@@ -359,14 +362,17 @@ private fun readNet(ctx: Context): Net {
 }
 
 @Composable
-private fun StatusBar() {
+private fun StatusBar(viewModel: MainViewModel) {
     val ctx = LocalContext.current
     val panel = remember { ctx.realDisplaySize() }
     val net by produceState(readNet(ctx)) { while (true) { delay(5000); value = readNet(ctx) } }
-    Row(Modifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
         Stat(Icons.Default.Tv, "${panel.first} × ${panel.second}")
         Stat(Icons.Default.Wifi, net.label)
         if (net.ip.isNotEmpty()) Stat(Icons.Default.Lan, net.ip)
+        Spacer(Modifier.weight(1f))
+        val update by Updater.state.collectAsState()
+        if (update.offers) UpdateButton(viewModel, small = true)
     }
 }
 
@@ -454,20 +460,5 @@ private fun ThemeTile(t: AppPalette, name: String, selected: Boolean, modifier: 
             }
         }
         Text(name, color = t.text, fontSize = 12.5.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-private fun AboutPage() {
-    val p = LocalPalette.current
-    val ctx = LocalContext.current
-    val version = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" }
-    Column(Modifier.fillMaxSize().padding(24.dp, 22.dp, 60.dp, 18.dp).verticalScroll(rememberScrollState())) {
-        PageTitle("CastPro")
-        Text(stringResource(R.string.about_version, version), color = p.muted, fontSize = 14.sp)
-        Spacer(Modifier.height(14.dp))
-        Text(stringResource(R.string.about_body), color = p.text, fontSize = 16.sp, lineHeight = 24.sp)
-        Spacer(Modifier.height(14.dp))
-        Text(stringResource(R.string.about_license), color = p.muted, fontSize = 13.sp, lineHeight = 20.sp)
     }
 }

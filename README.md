@@ -24,8 +24,9 @@ O espelhamento funciona só com o app da TV. O do Mac serve para ver na TV os v�
 4. Clique em **Instalar** e abra o CastPro.
 
 **Pela internet**
-1. Na loja de apps do aparelho, instale um navegador ou o **Downloader**.
-2. Abra nele o link do `CastPro.apk` acima e instale.
+1. Na loja de apps do aparelho, instale o **Downloader** (by AFTVnews).
+2. Abra-o, digite **2016697** e espere alguns segundos: o CastPro começa a baixar.
+3. Clique em **Instalar**.
 
 **Para atualizar depois:** no CastPro, abra **Sobre** e clique em **Atualizar**.
 

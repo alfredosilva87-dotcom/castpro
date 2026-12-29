@@ -5,48 +5,84 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Instalar o CastPro</title>
 <meta name="description" content="Espelhe o iPhone na TV ou no projetor Android. Grátis e sem anúncios.">
+<meta name="theme-color" content="#06070d">
+<link rel="icon" href="icone.webp">
 <meta property="og:title" content="CastPro: espelhe o iPhone na TV">
 <meta property="og:description" content="Grátis, sem anúncios. Instale na TV, no projetor ou no Fire TV.">
 <meta property="og:image" content="https://alfredosilva87-dotcom.github.io/castpro/castpro-inicio.png">
 <style>
-:root{--bg:#071512;--card:#0e211d;--line:#1f3a34;--text:#eef7f4;--muted:#a3bab3;--accent:#2fe0b0;--on:#04211a}
+:root{--bg:#06070d;--text:#f5f6fb;--muted:#b9bed0;--g:linear-gradient(120deg,#34f0c0 0%,#2f9bff 52%,#8b5cf6 100%);--gt:linear-gradient(100deg,#34f0c0 0%,#5cb4ff 50%,#b59bff 100%)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 "Avenir Next","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:680px;margin:0 auto;padding:28px 20px 56px}
+html{background:var(--bg)}
+body{margin:0;color:var(--text);font:17px/1.55 "Avenir Next","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;overflow-x:hidden}
+/* the same moving light as the app */
+#sky{position:fixed;top:0;right:0;bottom:0;left:0;z-index:-1;overflow:hidden}
+#sky i{position:absolute;width:130vmax;height:130vmax;border-radius:50%;opacity:.55;will-change:transform}
+#sky i:nth-child(1){left:-75vmax;top:-70vmax;background:radial-gradient(closest-side,#0fae93,transparent);animation:d1 19s ease-in-out infinite alternate}
+#sky i:nth-child(2){right:-85vmax;top:-20vmax;background:radial-gradient(closest-side,#2456d8,transparent);animation:d2 24s ease-in-out infinite alternate}
+#sky i:nth-child(3){left:-50vmax;bottom:-85vmax;background:radial-gradient(closest-side,#7a35cf,transparent);animation:d3 21s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate(26vmax,16vmax)}}
+@keyframes d2{to{transform:translate(-24vmax,20vmax)}}
+@keyframes d3{to{transform:translate(28vmax,-22vmax)}}
+main{max-width:1040px;margin:0 auto;padding:22px 20px 56px}
 header{display:flex;justify-content:space-between;align-items:center;gap:16px}
-.brand{font-weight:700;font-size:20px}
-h1{font-size:clamp(28px,7vw,42px);line-height:1.12;margin:30px 0 10px;text-wrap:balance}
-h2{font-size:21px;margin:0 0 4px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750;font-size:21px}
+.brand img{width:46px;height:46px;border-radius:12px;box-shadow:0 8px 22px #000a}
+.hero{display:grid;gap:8px 44px;margin:22px 0 38px}
+.art{position:relative;border-radius:26px;padding:2px;background:var(--g);box-shadow:0 26px 60px #000b,0 0 70px #2f9bff40;animation:float 7s ease-in-out infinite alternate}
+.hero>div:last-child{position:relative;z-index:1}
+.art img{display:block;width:100%;height:auto;border-radius:24px}
+@keyframes float{to{transform:translateY(-9px)}}
+h1{font-size:clamp(31px,8vw,52px);line-height:1.08;letter-spacing:-.02em;margin:22px 0 12px;text-wrap:balance}
+h1 b,.code,.link{color:#5cd6e0;font-weight:inherit}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){h1 b,.code,.link{background:var(--gt);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}}
+h2{font-size:23px;letter-spacing:-.01em;line-height:1.25;margin:0 0 4px}
 p{margin:0 0 14px}
 .muted{color:var(--muted)}
-a{color:var(--accent)}
-button,.btn{font:inherit;font-weight:650;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:13px 20px;min-height:48px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
-.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
-:focus-visible{outline:3px solid var(--text);outline-offset:3px}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 34px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
-.tabs button{padding:12px 8px;font-size:15px;line-height:1.25}
-.tabs [aria-selected=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
-ol{padding-left:24px;margin:14px 0 0}
-li{margin-bottom:14px;padding-left:4px}
-.code{display:block;font-size:clamp(40px,14vw,68px);font-weight:750;letter-spacing:.08em;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--accent)}
-.link{display:block;overflow-wrap:anywhere;font-size:19px;font-weight:650;color:var(--accent)}
-section{margin-top:34px}
-details{border-top:1px solid var(--line);padding:14px 0}
+a{color:#7cc4ff}
+/* raised surfaces: light on the top edge, shadow below */
+button,.btn{font:inherit;font-weight:650;border:0;color:var(--text);background:linear-gradient(#ffffff2e,#ffffff0f);box-shadow:inset 0 1px 0 #ffffff4d,inset 0 -1px 0 #0006,0 8px 20px #0007;border-radius:16px;padding:13px 20px;min-height:50px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center;transition:transform .14s,filter .14s}
+button:hover,.btn:hover{filter:brightness(1.14)}
+button:active,.btn:active{transform:scale(.96)}
+.btn.main{background:var(--g);color:#04101f;font-weight:750;box-shadow:inset 0 1px 0 #ffffff99,inset 0 -3px 8px #1b1a6b40,0 10px 30px #2f9bff59}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 0}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.tabs button{padding:14px 8px;font-size:15px;line-height:1.25;color:#d5d9e6}
+.tabs [aria-selected=true]{color:#fff;background:linear-gradient(135deg,#12806f,#1f5fb8 55%,#5a3bb0);box-shadow:inset 0 1px 0 #ffffff80,0 10px 28px #2f9bff4d}
+.panel,.card{border-radius:26px;padding:24px 22px;background:linear-gradient(160deg,#1d2238d9,#0c0e17d9 60%);box-shadow:inset 0 1px 0 #ffffff38,inset 0 0 0 1px #ffffff12,0 20px 46px #0009}
+.panel{animation:enter .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}}
+ol{list-style:none;counter-reset:n;padding:0;margin:0}
+.card ol{margin-top:18px}
+li{counter-increment:n;position:relative;padding:3px 0 0 50px;min-height:36px;margin-bottom:18px}
+li:last-child{margin-bottom:0}
+li::before{content:counter(n);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;line-height:1;color:#04101f;background:radial-gradient(circle at 32% 20%,#ffffffa6,transparent 48%),var(--g);box-shadow:0 5px 14px #0008}
+.panel>.muted{margin:20px 0 0;font-size:16px}
+.code{display:block;width:max-content;max-width:100%;font-size:clamp(28px,10.8vw,76px);font-weight:800;letter-spacing:.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+.link{display:block;overflow-wrap:anywhere;font-size:19px;font-weight:650}
+.more{display:grid;gap:22px;margin-top:22px}
+details{border-top:1px solid #ffffff1f;padding:15px 0}
+details:first-of-type{border-top:0}
+details:last-of-type{padding-bottom:0}
 summary{cursor:pointer;font-weight:650}
-details p{margin:10px 0 0}
+details p{margin:10px 0 0;color:#d5d9e6}
 [hidden]{display:none!important}
+@media(min-width:820px){.hero{grid-template-columns:1fr 1.02fr;align-items:center;margin:34px 0 52px}.hero .art{order:2}h1{margin-top:0}.panel,.card{padding:32px}.more{grid-template-columns:1fr 1fr;align-items:start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="sky" aria-hidden="true"><i></i><i></i><i></i></div>
 <main>
-<header><span class="brand">CastPro</span><button id="lang" type="button">English</button></header>
+<header><span class="brand"><img src="icone.webp" width="46" height="46" alt="">CastPro</span><button id="lang" type="button">English</button></header>
 
 <div data-l="pt">
-<h1>Espelhe o iPhone na sua TV ou projetor</h1>
+<div class="hero"><div class="art"><img src="tv.webp" width="1212" height="712" alt=""></div><div>
+<h1>Espelhe o iPhone na sua <b>TV ou projetor</b></h1>
 <p class="muted">Grátis e sem anúncios. Leva uns 5 minutos, e só precisa fazer uma vez.</p>
 <div class="row"><a class="btn main" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro.apk">Baixar o CastPro</a><button type="button" class="share">Enviar para alguém</button></div>
+</div></div>
 <h2>Onde você vai instalar?</h2>
 <div class="tabs" role="tablist">
 <button role="tab" data-t="loja">TV ou projetor com loja de apps</button><button role="tab" data-t="fire">Fire TV</button><button role="tab" data-t="usb">Projetor sem loja</button>
@@ -68,21 +104,23 @@ details p{margin:10px 0 0}
 <li>No projetor, abra o gerenciador de arquivos e clique no <b>CastPro.apk</b>.</li>
 <li>Permita fontes desconhecidas, se ele pedir, e clique em <b>Instalar</b>.</li></ol>
 <p class="muted">Se o projetor tiver navegador, abra esta página nele e toque em Baixar o CastPro. Assim nem precisa do pendrive.</p></div>
-<section><h2>Depois de instalar</h2><ol>
+<div class="more"><section class="card"><h2>Depois de instalar</h2><ol>
 <li>Deixe o iPhone e a TV no mesmo Wi-Fi e abra o CastPro na TV.</li>
 <li>No iPhone, abra a <b>Central de Controle</b> e toque em <b>Espelhar Tela</b>.</li>
 <li>Escolha o nome da TV.</li></ol></section>
-<section><h2>Dúvidas</h2>
+<section class="card"><h2>Dúvidas</h2>
 <details><summary>Funciona no meu projetor?</summary><p>Precisa ter Android 6 ou mais novo. Se ele tem loja de apps ou instala apps por pendrive, é bem provável que funcione. Projetores com sistema próprio não aceitam.</p></details>
 <details><summary>Como atualizo?</summary><p>No CastPro, abra <b>Sobre</b> e clique em <b>Atualizar</b> quando houver versão nova. O app fecha ao terminar; se não voltar sozinho, é só abrir de novo.</p></details>
 <details><summary>Netflix aparece com a tela preta</summary><p>É uma trava da própria Netflix, e de outros apps protegidos. Use o app deles direto na TV.</p></details>
-<details><summary>Preciso do app do Mac?</summary><p>Só para ver na TV os vídeos do seu Mac e para a legenda automática. <a href="https://github.com/alfredosilva87-dotcom/castpro#instalar-no-mac">Veja como instalar</a>.</p></details></section>
+<details><summary>Preciso do app do Mac?</summary><p>Só para ver na TV os vídeos do seu Mac e para a legenda automática. <a href="https://github.com/alfredosilva87-dotcom/castpro#instalar-no-mac">Veja como instalar</a>.</p></details></section></div>
 </div>
 
 <div data-l="en" hidden>
-<h1>Mirror your iPhone to your TV or projector</h1>
+<div class="hero"><div class="art"><img src="tv.webp" width="1212" height="712" alt=""></div><div>
+<h1>Mirror your iPhone to your <b>TV or projector</b></h1>
 <p class="muted">Free, no ads. It takes about 5 minutes, and only once.</p>
 <div class="row"><a class="btn main" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro.apk">Download CastPro</a><button type="button" class="share">Send to someone</button></div>
+</div></div>
 <h2>Where are you installing it?</h2>
 <div class="tabs" role="tablist">
 <button role="tab" data-t="loja">TV or projector with an app store</button><button role="tab" data-t="fire">Fire TV</button><button role="tab" data-t="usb">Projector without a store</button>
@@ -104,15 +142,15 @@ details p{margin:10px 0 0}
 <li>On the projector, open the file manager and select <b>CastPro.apk</b>.</li>
 <li>Allow unknown sources if asked, then choose <b>Install</b>.</li></ol>
 <p class="muted">If the projector has a browser, open this page there and use Download CastPro. No USB stick needed.</p></div>
-<section><h2>Once installed</h2><ol>
+<div class="more"><section class="card"><h2>Once installed</h2><ol>
 <li>Keep the iPhone and the TV on the same Wi-Fi and open CastPro on the TV.</li>
 <li>On the iPhone, open <b>Control Center</b> and tap <b>Screen Mirroring</b>.</li>
 <li>Pick the name of the TV.</li></ol></section>
-<section><h2>Questions</h2>
+<section class="card"><h2>Questions</h2>
 <details><summary>Will it work on my projector?</summary><p>It needs Android 6 or newer. If it has an app store or installs apps from USB, it very likely works. Projectors with a system of their own cannot run it.</p></details>
 <details><summary>How do I update?</summary><p>In CastPro, open <b>About</b> and choose <b>Update</b> when there is a new version. The app closes when it is done; open it again if it does not come back by itself.</p></details>
 <details><summary>Netflix shows a black screen</summary><p>That is a lock by Netflix and other protected apps. Use their own app on the TV.</p></details>
-<details><summary>Do I need the Mac app?</summary><p>Only to watch videos stored on your Mac and for live captions. <a href="https://github.com/alfredosilva87-dotcom/castpro#instalar-no-mac">How to install it</a>.</p></details></section>
+<details><summary>Do I need the Mac app?</summary><p>Only to watch videos stored on your Mac and for live captions. <a href="https://github.com/alfredosilva87-dotcom/castpro#instalar-no-mac">How to install it</a>.</p></details></section></div>
 </div>
 </main>
 <script>

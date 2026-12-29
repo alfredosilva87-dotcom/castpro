@@ -131,6 +131,8 @@ object Prefs {
     val CAPTIONS_LANG = str("captions_lang", "pt-BR") { it in setOf("pt-BR", "en-US") }
     val CAPTIONS_CODE = str("captions_code", "") { it.isEmpty() || Regex("\\d{6}").matches(it) }
     val CAPTIONS_HOST = str("captions_host", "") // ip:port, only if the computer is not found by itself
+    // a phone that was let in can work as the remote
+    val PHONE_REMOTE = bool("phone_remote", true)
     val UPDATE_CHECK = bool("update_check", true)
     val WAKE_ON_CONNECT = bool("wake_on_connect", true)
     val USB_ONLY = bool("usb_only", false, restart = true)

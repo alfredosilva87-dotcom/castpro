@@ -41,6 +41,10 @@ Não funciona em aparelhos sem Android, como os Fire TV com Vega OS e projetores
 
 Netflix, Disney+ e outros apps protegidos ficam com a tela preta no espelhamento. É uma trava deles.
 
+## Celular como controle
+
+Na TV, abra **Celular** e aponte a câmera do telefone para o código. Abre uma página no navegador, sem instalar nada, com setas, OK, volume, teclado e as capas dos seus vídeos. Funciona só no Wi-Fi da casa, e cada aparelho pode ser removido na mesma tela.
+
 ## Instalar no Mac
 
 1. Abra o `CastPro-Mac.zip` e arraste o **CastPro Legendas** para Aplicativos.

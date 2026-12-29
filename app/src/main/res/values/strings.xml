@@ -333,4 +333,15 @@
     <string name="off_word">Off</string>
     <string name="share_title">Install on another TV</string>
     <string name="share_sub">Point your phone at the code. The page works on iPhone, Android, Mac and Windows.</string>
+    <string name="nav_phone">Phone</string>
+    <string name="phone_title">Your phone as the remote</string>
+    <string name="phone_step_1">Connect the phone to the same Wi-Fi as the TV.</string>
+    <string name="phone_step_2">Point its camera at the code and open the link.</string>
+    <string name="phone_step_3">Done. Add the page to the home screen to come back faster.</string>
+    <string name="phone_switch">Phone remote</string>
+    <string name="phone_paired">Phones allowed in</string>
+    <string name="phone_remove">Remove</string>
+    <string name="phone_or_type">Or type this in the browser, then the code:</string>
+    <string name="phone_no_network">Connect the TV to your Wi-Fi to use the phone.</string>
+    <string name="phone_off">The phone remote is off.</string>
 </resources>

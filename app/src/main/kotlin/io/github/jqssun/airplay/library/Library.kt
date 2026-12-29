@@ -103,15 +103,23 @@ class Library(private val ctx: Context, private val code: () -> String, host: ()
     suspend fun cover(v: Video): Bitmap? = cachedCover(v) ?: loading.withPermit {
         withContext(Dispatchers.IO) {
             try {
-                val file = File(coverDir, "${v.id}-${v.stamp}.jpg")
-                val d = if (file.exists()) file.readBytes() else client.cover(v.id).also { d ->
-                    runCatching { coverDir.mkdirs(); _trimCovers(); file.writeBytes(d) }
-                }
+                val d = _coverFile(v)
                 BitmapFactory.decodeByteArray(d, 0, d.size, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 })
                     ?.also { covers.put(v.id + v.stamp, it) }
             } catch (_: IOException) { null }
         }
     }
+
+    @Throws(IOException::class)
+    private fun _coverFile(v: Video): ByteArray {
+        val file = File(coverDir, "${v.id}-${v.stamp}.jpg")
+        return if (file.exists()) file.readBytes() else client.cover(v.id).also { d ->
+            runCatching { coverDir.mkdirs(); _trimCovers(); file.writeBytes(d) }
+        }
+    }
+
+    // for the phone; never from the main thread
+    fun coverBytes(v: Video): ByteArray? = try { _coverFile(v) } catch (_: IOException) { null }
 
     private fun _trimCovers() {
         val all = coverDir.listFiles().orEmpty()
@@ -148,10 +156,18 @@ class Library(private val ctx: Context, private val code: () -> String, host: ()
         } finally { if (!done) asked.remove(name) }
     }
 
+    @Throws(IOException::class)
+    private fun _artFile(name: String): ByteArray {
+        val file = File(coverDir, "arte-${_file(name)}.jpg")
+        return if (file.exists()) file.readBytes() else client.art(name).also { d -> runCatching { coverDir.mkdirs(); file.writeBytes(d) } }
+    }
+
+    // for the phone; never from the main thread
+    fun artBytes(name: String): ByteArray? = try { _artFile(name) } catch (_: IOException) { null }
+
     suspend fun art(name: String): Bitmap? = withContext(Dispatchers.IO) {
         try {
-            val file = File(coverDir, "arte-${_file(name)}.jpg")
-            val d = if (file.exists()) file.readBytes() else client.art(name).also { d -> runCatching { coverDir.mkdirs(); file.writeBytes(d) } }
+            val d = _artFile(name)
             BitmapFactory.decodeByteArray(d, 0, d.size)
         } catch (_: IOException) { null }
     }

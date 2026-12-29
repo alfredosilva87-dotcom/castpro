@@ -284,4 +284,15 @@
     <string name="off_word">Desligado</string>
     <string name="share_title">Instalar em outra TV</string>
     <string name="share_sub">Aponte o celular para o código. A página serve para iPhone, Android, Mac e Windows.</string>
+    <string name="nav_phone">Celular</string>
+    <string name="phone_title">Seu celular como controle</string>
+    <string name="phone_step_1">Deixe o celular no mesmo Wi-Fi da TV.</string>
+    <string name="phone_step_2">Aponte a câmera para o código e abra o link.</string>
+    <string name="phone_step_3">Pronto. Adicione a página à tela de início para voltar mais rápido.</string>
+    <string name="phone_switch">Controle pelo celular</string>
+    <string name="phone_paired">Aparelhos liberados</string>
+    <string name="phone_remove">Remover</string>
+    <string name="phone_or_type">Ou digite no navegador, e depois o código:</string>
+    <string name="phone_no_network">Conecte a TV ao Wi-Fi para usar o celular.</string>
+    <string name="phone_off">O controle pelo celular está desligado.</string>
 </resources>

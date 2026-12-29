@@ -26,6 +26,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.jqssun.airplay.phone.PhoneRemote
+import io.github.jqssun.airplay.phone.ScreenTarget
 import io.github.jqssun.airplay.service.AirPlayService
 import io.github.jqssun.airplay.ui.MainScreen
 import io.github.jqssun.airplay.ui.theme.AirPlayTheme
@@ -66,6 +68,8 @@ class MainActivity : ComponentActivity() {
     private val permissions = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { if (it.isNotEmpty()) _syncLocalNetwork(requested = true) }
+
+    private val phoneTarget by lazy { ScreenTarget(this, viewModel) }
 
     // true while the TV is showing us only because a sender connected
     private var summoned = false
@@ -219,12 +223,14 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         visible = true
+        PhoneRemote.target = phoneTarget
     }
 
     // paused, not stopped: a translucent app such as TV Settings may be covering us
     override fun onPause() {
         super.onPause()
         visible = false
+        if (PhoneRemote.target === phoneTarget) PhoneRemote.target = null
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

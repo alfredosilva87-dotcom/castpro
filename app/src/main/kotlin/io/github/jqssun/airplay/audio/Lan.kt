@@ -27,6 +27,10 @@ class Lan(ctx: Context) {
         } == true
     }
 
+    // our own address there
+    fun address(): String? = _physical()?.let { connectivity.getLinkProperties(it) }?.linkAddresses
+        ?.firstOrNull { it.address is java.net.Inet4Address }?.address?.hostAddress
+
     // The network to bind to, or null where a VPN forbids going around it (EPERM). Those VPNs
     // usually leave the home network's own addresses alone, so an unbound socket gets there.
     fun network(): Network? = _physical()?.takeIf { n ->

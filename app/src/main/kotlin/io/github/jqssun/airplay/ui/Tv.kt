@@ -59,3 +59,15 @@ fun Modifier.dpadAdjust(onLeft: () -> Unit, onRight: () -> Unit): Modifier = com
         }
     }
 }
+
+// A real remote's up and down leave a text field by themselves; those sent by the phone, which come
+// from no device, would stay in it
+@Composable
+internal fun Modifier.leaveOnUpDown(): Modifier {
+    val focus = LocalFocusManager.current
+    return onPreviewKeyEvent { e ->
+        val to = when (e.key) { Key.DirectionUp -> FocusDirection.Up; Key.DirectionDown -> FocusDirection.Down; else -> return@onPreviewKeyEvent false }
+        if (e.type == KeyEventType.KeyDown) focus.moveFocus(to)
+        true
+    }
+}

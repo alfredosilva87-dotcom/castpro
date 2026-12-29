@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Icon
@@ -71,6 +72,7 @@ private enum class Dest(val label: Int, val icon: ImageVector) {
     HOME(R.string.tab_overview, Icons.Default.Home),
     LIBRARY(R.string.nav_library, Icons.Outlined.VideoLibrary),
     CONNECT(R.string.nav_connect_short, Icons.AutoMirrored.Outlined.HelpOutline),
+    PHONE(R.string.nav_phone, Icons.Outlined.PhoneAndroid),
     THEMES(R.string.nav_themes_short, Icons.Outlined.Palette),
     SETTINGS(R.string.tab_settings, Icons.Outlined.Settings),
     ABOUT(R.string.nav_about, Icons.Outlined.Info),
@@ -115,6 +117,7 @@ fun CastShell(viewModel: MainViewModel, session: (@Composable () -> Unit)?) {
                         Dest.HOME -> if (session != null) session() else HomePage(viewModel) { dest = Dest.LIBRARY }
                         Dest.LIBRARY -> LibraryPage(viewModel)
                         Dest.CONNECT -> ConnectPage(viewModel)
+                        Dest.PHONE -> PhonePage(viewModel)
                         Dest.THEMES -> ThemesPage(viewModel)
                         Dest.SETTINGS -> SettingsScreen(viewModel)
                         Dest.ABOUT -> AboutPage(viewModel)
@@ -148,7 +151,7 @@ private fun Sidebar(viewModel: MainViewModel, current: Dest, homeFocus: FocusReq
         Dest.entries.forEach { d ->
             val sel = d == current
             Row(
-                Modifier.fillMaxWidth().height(44.dp)
+                Modifier.fillMaxWidth().height(41.dp)
                     .then(if (d == Dest.HOME) Modifier.focusRequester(homeFocus) else Modifier)
                     .tvClick(shape) { onPick(d) }
                     .background(if (sel) Brush.horizontalGradient(listOf(p.accent.copy(alpha = 0.42f), p.accent.copy(alpha = 0.10f))) else SolidColor(Color.Transparent))
@@ -160,7 +163,7 @@ private fun Sidebar(viewModel: MainViewModel, current: Dest, homeFocus: FocusReq
                 Text(stringResource(d.label), color = p.text, fontSize = 14.sp, maxLines = 1,
                     fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.provider.Settings
 import androidx.core.content.edit
+import io.github.jqssun.airplay.phone.PhoneRemote
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
@@ -16,5 +17,6 @@ class AirPlayApp : Application() {
             val tv = Settings.Global.getString(contentResolver, "device_name")
             if (!tv.isNullOrBlank()) prefs.edit { putString(Prefs.SERVER_NAME.key, tv) }
         }
+        PhoneRemote.init(this)
     }
 }

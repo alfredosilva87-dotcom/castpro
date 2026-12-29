@@ -629,7 +629,7 @@ private fun SettingResolution(
                                 keyboardType = KeyboardType.Number,
                                 imeAction = ImeAction.Next
                             ),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.leaveOnUpDown().weight(1f)
                         )
                         OutlinedTextField(
                             value = height,
@@ -648,7 +648,7 @@ private fun SettingResolution(
                                     editing = false
                                 }
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.leaveOnUpDown().weight(1f)
                         )
                     }
                 }
@@ -688,7 +688,7 @@ private fun SettingTextField(
             imeAction = ImeAction.Done
         ),
         keyboardActions = doneAndHide(::save),
-        modifier = Modifier
+        modifier = Modifier.leaveOnUpDown()
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = 8.dp)
@@ -742,7 +742,7 @@ private fun SettingChipField(
                                 editing = false
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.leaveOnUpDown().fillMaxWidth()
                     )
                 }
             }

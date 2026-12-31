@@ -133,6 +133,8 @@ object Prefs {
     val CAPTIONS_HOST = str("captions_host", "") // ip:port, only if the computer is not found by itself
     // a phone that was let in can work as the remote
     val PHONE_REMOTE = bool("phone_remote", true)
+    // a Mac is mirroring and its videos are not on the TV yet: say how
+    val MAC_TIP = bool("mac_tip", true)
     val UPDATE_CHECK = bool("update_check", true)
     val WAKE_ON_CONNECT = bool("wake_on_connect", true)
     val USB_ONLY = bool("usb_only", false, restart = true)

@@ -929,6 +929,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         log("DACP: $dacpId")
     }
 
+    @Volatile var senderModel = ""; private set
+    override fun onSender(model: String) { senderModel = model; log("Sender: $model") }
+
     override fun onMirrorRunning(running: Boolean) {
         if (running) videoRenderer.startSession() else {
             videoRenderer.stopSession()

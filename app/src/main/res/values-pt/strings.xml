@@ -314,4 +314,8 @@
     <string name="type_range">De %1$d a %2$d</string>
     <string name="type_save">Salvar</string>
     <string name="type_cancel">Cancelar</string>
+    <string name="mac_tip_title">Tem vídeos neste Mac?</string>
+    <string name="mac_tip_text">Eles podem tocar aqui com qualidade total, sem espelhar, com capas e legenda.\n\nNo Mac, abra isto no navegador e clique em Baixar para este Mac:</string>
+    <string name="mac_tip_later">Agora não</string>
+    <string name="mac_tip_never">Não mostrar mais</string>
 </resources>

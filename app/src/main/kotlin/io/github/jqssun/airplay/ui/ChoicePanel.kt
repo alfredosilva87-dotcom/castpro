@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import io.github.jqssun.airplay.ui.theme.LocalPalette
 
 data class Choice(val label: String, val on: Boolean = false, val note: String? = null, val pick: () -> Unit)
-data class ChoiceGroup(val title: String, val choices: List<Choice>, val note: String? = null)
+data class ChoiceGroup(val title: String, val choices: List<Choice>, val note: String? = null, val address: String? = null)
 
 internal val raised @Composable get() = LocalPalette.current.let { p ->
     Brush.linearGradient(listOf(lerp(p.surface2, p.accent, 0.16f), p.surface2, p.surface))
@@ -67,6 +67,10 @@ internal fun ChoicePanel(groups: List<ChoiceGroup>, side: Alignment = Alignment.
             if (n > 0) Spacer(Modifier.height(12.dp))
             Text(g.title, color = p.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             g.note?.let { Text(it, color = p.muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp)) }
+            g.address?.let {
+                Text(it, Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = if (p.dark) 0.35f else 0.08f)).padding(12.dp, 10.dp),
+                    color = p.accent, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
             Spacer(Modifier.height(8.dp))
             g.choices.forEachIndexed { i, c ->
                 val shape = RoundedCornerShape(14.dp)

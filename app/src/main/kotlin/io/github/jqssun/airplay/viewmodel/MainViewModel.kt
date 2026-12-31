@@ -102,12 +102,17 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
     // mirror is on the whole screen, so the remote has nothing of ours to operate
     @Volatile var mirrorFullscreen = false
     val mirrorPanel = MutableStateFlow(false) // captions, chosen over the mirrored picture
+    val macTip = MutableStateFlow(false) // the same, but about the Mac that is mirroring
+    fun offerMacApp() {
+        val model = service?.senderModel ?: return
+        if (isMac(model) && pref(Prefs.MAC_TIP).value && pref(Prefs.CAPTIONS_CODE).value.isEmpty() && !mirrorPanel.value) macTip.value = true
+    }
     private val _remoteHint = MutableStateFlow<RemoteHint?>(null)
     val remoteHint: StateFlow<RemoteHint?> = _remoteHint.asStateFlow()
 
     // true = the key was for the sender
     fun mirrorKey(event: KeyEvent): Boolean {
-        if (mirrorPanel.value) return false // the keys are for the panel
+        if (mirrorPanel.value || macTip.value) return false // the keys are for the panel
         if (event.keyCode == KeyEvent.KEYCODE_MENU && mirrorFullscreen) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) mirrorPanel.value = true
             return true
@@ -492,3 +497,6 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
         const val VIDEO_ACTION_SYNC_HOLD_MS = 700L
     }
 }
+
+// "MacBookPro18,3", "Mac15,6", "Macmini9,1", "iMac21,1"
+internal fun isMac(model: String) = model.startsWith("Mac") || model.startsWith("iMac")

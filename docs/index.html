@@ -70,6 +70,7 @@ details p{margin:10px 0 0;color:#d5d9e6}
 [hidden]{display:none!important}
 @media(min-width:820px){.hero{grid-template-columns:1fr 1.02fr;align-items:center;margin:34px 0 52px}.hero .art{order:2}h1{margin-top:0}.panel,.card{padding:32px}.more{grid-template-columns:1fr 1fr;align-items:start}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pc{margin-top:44px}.pc .more{margin-top:16px}.pc .card>.btn{margin-top:18px}.mac{display:none}.on-mac .mac{display:inline-block}
 </style>
 </head>
 <body>
@@ -81,7 +82,7 @@ details p{margin:10px 0 0;color:#d5d9e6}
 <div class="hero"><div class="art"><img src="tv.webp" width="1212" height="712" alt=""></div><div>
 <h1>Espelhe o iPhone na sua <b>TV ou projetor</b></h1>
 <p class="muted">Grátis e sem anúncios. Leva uns 5 minutos, e só precisa fazer uma vez.</p>
-<div class="row"><a class="btn main" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro.apk">Baixar o CastPro</a><button type="button" class="share">Enviar para alguém</button></div>
+<div class="row"><a class="btn main" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro.apk">Baixar para a TV</a><a class="btn mac" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro-Mac.zip">Baixar para este Mac</a><button type="button" class="share">Enviar para alguém</button></div>
 </div></div>
 <h2>Onde você vai instalar?</h2>
 <div class="tabs" role="tablist">
@@ -99,11 +100,11 @@ details p{margin:10px 0 0;color:#d5d9e6}
 <li>Clique em <b>Instalar</b> e depois em <b>Abrir</b>.</li></ol>
 <p class="muted">Os Fire TV mais novos usam o sistema Vega OS e não aceitam o CastPro. Veja em Configurações &gt; Minha Fire TV &gt; Sobre: se aparecer “Fire OS”, funciona.</p></div>
 <div class="panel" data-p="usb"><ol>
-<li>No computador, toque em <b>Baixar o CastPro</b>, aqui em cima.</li>
+<li>No computador, toque em <b>Baixar para a TV</b>, aqui em cima.</li>
 <li>Copie o arquivo <b>CastPro.apk</b> para um pendrive e coloque no projetor.</li>
 <li>No projetor, abra o gerenciador de arquivos e clique no <b>CastPro.apk</b>.</li>
 <li>Permita fontes desconhecidas, se ele pedir, e clique em <b>Instalar</b>.</li></ol>
-<p class="muted">Se o projetor tiver navegador, abra esta página nele e toque em Baixar o CastPro. Assim nem precisa do pendrive.</p></div>
+<p class="muted">Se o projetor tiver navegador, abra esta página nele e toque em Baixar para a TV. Assim nem precisa do pendrive.</p></div>
 <div class="more"><section class="card"><h2>Depois de instalar</h2><ol>
 <li>Deixe o iPhone e a TV no mesmo Wi-Fi e abra o CastPro na TV.</li>
 <li>No iPhone, abra a <b>Central de Controle</b> e toque em <b>Espelhar Tela</b>.</li>
@@ -112,14 +113,29 @@ details p{margin:10px 0 0;color:#d5d9e6}
 <details><summary>Funciona no meu projetor?</summary><p>Precisa ter Android 6 ou mais novo. Se ele tem loja de apps ou instala apps por pendrive, é bem provável que funcione. Projetores com sistema próprio não aceitam.</p></details>
 <details><summary>Como atualizo?</summary><p>No CastPro, abra <b>Sobre</b> e clique em <b>Atualizar</b> quando houver versão nova. O app fecha ao terminar; se não voltar sozinho, é só abrir de novo.</p></details>
 <details><summary>Netflix aparece com a tela preta</summary><p>É uma trava da própria Netflix, e de outros apps protegidos. Use o app deles direto na TV.</p></details>
-<details><summary>Preciso do app do Mac?</summary><p>Só para ver na TV os vídeos do seu Mac e para a legenda automática. <a href="https://github.com/alfredosilva87-dotcom/castpro#instalar-no-mac">Veja como instalar</a>.</p></details></section></div>
+<details><summary>Preciso do app do Mac?</summary><p>Só para ver na TV os vídeos do seu Mac e para a legenda automática. <a href="#computador">Veja como instalar</a>.</p></details></section></div>
+<section class="pc" id="computador"><h2>No computador</h2>
+<div class="more"><section class="card"><h2>Mac</h2>
+<p class="muted">Para espelhar, não instale nada: clique na <b>Central de Controle</b>, em <b>Espelhar Tela</b>, e escolha a TV. O app do Mac é para ver na TV os vídeos guardados nele, com capas e legenda.</p><ol>
+<li>Baixe, abra o arquivo e arraste o <b>CastPro Legendas</b> para a pasta <b>Aplicativos</b>.</li>
+<li>Abra o app. O Mac avisa que não conhece quem fez: clique em <b>Concluído</b>, não em Mover para o Lixo.</li>
+<li>Vá em <b>Ajustes do Sistema &gt; Privacidade e Segurança</b>, desça até o fim e clique em <b>Abrir Mesmo Assim</b>. É só na primeira vez.</li>
+<li>Na TV, abra <b>Vídeos</b> no CastPro e digite o código de 6 números que aparece no Mac.</li>
+<li>No Mac, clique em <b>Adicionar pasta…</b> e escolha onde estão seus vídeos.</li></ol>
+<a class="btn main" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro-Mac.zip">Baixar para Mac</a>
+<p class="muted" style="margin:16px 0 0;font-size:16px">Precisa de Mac com chip Apple (M1 ou mais novo) e macOS 26. A TV e o Mac ficam no mesmo Wi-Fi.</p></section>
+<section class="card"><h2>Windows</h2>
+<p class="muted">Ainda não existe app do CastPro para Windows. Para espelhar, use o que já vem no Windows, se a sua TV aceitar:</p><ol>
+<li>No Fire TV, segure o botão <b>Início</b> do controle e escolha <b>Espelhamento</b>. Em projetores, procure <b>Miracast</b>.</li>
+<li>No computador, aperte as teclas <b>Windows + K</b>.</li>
+<li>Escolha a TV na lista.</li></ol></section></div></section>
 </div>
 
 <div data-l="en" hidden>
 <div class="hero"><div class="art"><img src="tv.webp" width="1212" height="712" alt=""></div><div>
 <h1>Mirror your iPhone to your <b>TV or projector</b></h1>
 <p class="muted">Free, no ads. It takes about 5 minutes, and only once.</p>
-<div class="row"><a class="btn main" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro.apk">Download CastPro</a><button type="button" class="share">Send to someone</button></div>
+<div class="row"><a class="btn main" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro.apk">Download for the TV</a><a class="btn mac" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro-Mac.zip">Download for this Mac</a><button type="button" class="share">Send to someone</button></div>
 </div></div>
 <h2>Where are you installing it?</h2>
 <div class="tabs" role="tablist">
@@ -137,11 +153,11 @@ details p{margin:10px 0 0;color:#d5d9e6}
 <li>Choose <b>Install</b>, then <b>Open</b>.</li></ol>
 <p class="muted">The newest Fire TVs run Vega OS and cannot run CastPro. Look in Settings &gt; My Fire TV &gt; About: if it says “Fire OS”, it works.</p></div>
 <div class="panel" data-p="usb"><ol>
-<li>On a computer, use <b>Download CastPro</b> above.</li>
+<li>On a computer, use <b>Download for the TV</b> above.</li>
 <li>Copy <b>CastPro.apk</b> to a USB stick and plug it into the projector.</li>
 <li>On the projector, open the file manager and select <b>CastPro.apk</b>.</li>
 <li>Allow unknown sources if asked, then choose <b>Install</b>.</li></ol>
-<p class="muted">If the projector has a browser, open this page there and use Download CastPro. No USB stick needed.</p></div>
+<p class="muted">If the projector has a browser, open this page there and use Download for the TV. No USB stick needed.</p></div>
 <div class="more"><section class="card"><h2>Once installed</h2><ol>
 <li>Keep the iPhone and the TV on the same Wi-Fi and open CastPro on the TV.</li>
 <li>On the iPhone, open <b>Control Center</b> and tap <b>Screen Mirroring</b>.</li>
@@ -150,7 +166,22 @@ details p{margin:10px 0 0;color:#d5d9e6}
 <details><summary>Will it work on my projector?</summary><p>It needs Android 6 or newer. If it has an app store or installs apps from USB, it very likely works. Projectors with a system of their own cannot run it.</p></details>
 <details><summary>How do I update?</summary><p>In CastPro, open <b>About</b> and choose <b>Update</b> when there is a new version. The app closes when it is done; open it again if it does not come back by itself.</p></details>
 <details><summary>Netflix shows a black screen</summary><p>That is a lock by Netflix and other protected apps. Use their own app on the TV.</p></details>
-<details><summary>Do I need the Mac app?</summary><p>Only to watch videos stored on your Mac and for live captions. <a href="https://github.com/alfredosilva87-dotcom/castpro#instalar-no-mac">How to install it</a>.</p></details></section></div>
+<details><summary>Do I need the Mac app?</summary><p>Only to watch videos stored on your Mac and for live captions. <a href="#computer">How to install it</a>.</p></details></section></div>
+<section class="pc" id="computer"><h2>On a computer</h2>
+<div class="more"><section class="card"><h2>Mac</h2>
+<p class="muted">Mirroring needs no install: click <b>Control Center</b>, then <b>Screen Mirroring</b>, and pick the TV. The Mac app is for watching videos stored on the Mac, with covers and subtitles.</p><ol>
+<li>Download it, open the file and drag <b>CastPro Legendas</b> into <b>Applications</b>.</li>
+<li>Open the app. The Mac says it does not know who made it: click <b>Done</b>, not Move to Trash.</li>
+<li>Go to <b>System Settings &gt; Privacy &amp; Security</b>, scroll to the end and click <b>Open Anyway</b>. Only the first time.</li>
+<li>On the TV, open <b>Videos</b> in CastPro and type the 6-digit code shown on the Mac.</li>
+<li>On the Mac, click <b>Add a folder…</b> and choose where your videos are.</li></ol>
+<a class="btn main" href="https://github.com/alfredosilva87-dotcom/castpro/releases/latest/download/CastPro-Mac.zip">Download for Mac</a>
+<p class="muted" style="margin:16px 0 0;font-size:16px">Needs a Mac with an Apple chip (M1 or newer) and macOS 26. TV and Mac on the same Wi-Fi.</p></section>
+<section class="card"><h2>Windows</h2>
+<p class="muted">There is no CastPro app for Windows yet. To mirror, use what Windows already has, if your TV supports it:</p><ol>
+<li>On a Fire TV, hold the <b>Home</b> button and choose <b>Mirroring</b>. On projectors, look for <b>Miracast</b>.</li>
+<li>On the computer, press <b>Windows + K</b>.</li>
+<li>Pick the TV from the list.</li></ol></section></div></section>
 </div>
 </main>
 <script>
@@ -161,7 +192,7 @@ const all = s => [...document.querySelectorAll(s)];
 all(".target").forEach(e => { e.className = CODE ? "code" : "link"; e.textContent = CODE || PAGE; });
 if (!CODE) all(".target,.link").forEach(e => {
   const n = document.createElement("span");
-  n.textContent = e.closest("[data-l]").dataset.l === "pt" ? "Na página que abrir, clique em Baixar o CastPro." : "On the page that opens, choose Download CastPro.";
+  n.textContent = e.closest("[data-l]").dataset.l === "pt" ? "Na página que abrir, clique em Baixar para a TV." : "On the page that opens, choose Download for the TV.";
   e.after(n);
 });
 function tab(t) {
@@ -185,6 +216,9 @@ all(".share").forEach(b => b.onclick = async () => {
   catch { b.textContent = PAGE; }
   setTimeout(() => b.textContent = old, 2500);
 });
+// an iPad says it is a Mac, but has a touch screen
+if (/Macintosh/.test(navigator.userAgent) && !navigator.maxTouchPoints) document.body.classList.add("on-mac");
+all(".mac").forEach(b => b.addEventListener("click", () => document.getElementById(now === "pt" ? "computador" : "computer").scrollIntoView({ behavior: "smooth" })));
 lang(now); tab(/AFT|Fire TV/i.test(navigator.userAgent) ? "fire" : "loja");
 </script>
 </body>

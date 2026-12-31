@@ -135,7 +135,7 @@ fun MainScreen(
 
     DisposableEffect(fullscreen) {
         viewModel.mirrorFullscreen = fullscreen
-        onDispose { viewModel.mirrorFullscreen = false; viewModel.mirrorPanel.value = false }
+        onDispose { viewModel.mirrorFullscreen = false; viewModel.mirrorPanel.value = false; viewModel.macTip.value = false }
     }
 
     val activity = LocalContext.current as? Activity
@@ -800,6 +800,10 @@ private fun FullscreenVideo(
                 color = Color.White, fontSize = 13.sp)
         }
         if (panel) MirrorPanel(viewModel)
+        val macTip by viewModel.macTip.collectAsState()
+        // once the picture is there: the person reads this on the Mac itself, too
+        if (tv) LaunchedEffect(Unit) { delay(2500); viewModel.offerMacApp() }
+        if (macTip) MacTip(viewModel)
         var showRes by remember { mutableStateOf(false) }
         LaunchedEffect(videoResolution) {
             if (videoResolution.isNotEmpty()) {
@@ -858,6 +862,17 @@ private fun MirrorPanel(viewModel: MainViewModel) {
         }
     }
     ChoicePanel(listOf(ChoiceGroup(stringResource(R.string.section_captions), choices, stringResource(if (code.isEmpty()) R.string.mirror_no_code else R.string.mirror_note))), Alignment.CenterEnd, close)
+}
+
+// a Mac is mirroring: its videos can come over without mirroring, once its app is there
+@Composable
+private fun MacTip(viewModel: MainViewModel) {
+    val close = { viewModel.macTip.value = false }
+    LaunchedEffect(Unit) { delay(30_000); close() }
+    ChoicePanel(listOf(ChoiceGroup(stringResource(R.string.mac_tip_title), listOf(
+        Choice(stringResource(R.string.mac_tip_later)) { close() },
+        Choice(stringResource(R.string.mac_tip_never)) { viewModel.set(Prefs.MAC_TIP, false); close() }
+    ), stringResource(R.string.mac_tip_text), INSTALL_PAGE)), Alignment.CenterEnd, close)
 }
 
 // which button went to the sender, and whether it answered

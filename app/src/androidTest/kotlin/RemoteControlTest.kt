@@ -139,4 +139,40 @@ class RemoteControlTest {
         }
         act.finish()
     }
+
+    @Test fun aMacIsToldAboutItsVideos() {
+        val ctx = inst.targetContext
+        val set = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        inst.setInTouchMode(false) // a TV with a remote
+        set.edit().putString("captions_code", "").putBoolean("mac_tip", true).putString("language", "pt-BR").commit()
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        var act: MainActivity? = null
+        until("app on screen", 15_000) {
+            inst.runOnMainSync { act = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().firstOrNull() }
+            act != null
+        }
+        val vm = ViewModelProvider(act!!)[MainViewModel::class.java]
+        val field = MainViewModel::class.java.getDeclaredField("service").apply { isAccessible = true }
+        until("service bound") { field.get(vm) != null }
+        val svc = field.get(vm) as AirPlayService
+        fun mirror(model: String) { svc.onConnectionInit(); svc.onSender(model); svc.onMirrorRunning(true); svc.onVideoSize(1920f, 1080f, 1920f, 1080f); until("fullscreen") { vm.mirrorFullscreen } }
+        fun stop() { svc.onMirrorRunning(false); svc.onConnectionDestroy(); until("mirror gone") { !vm.mirrorFullscreen }; Thread.sleep(500) }
+
+        mirror("iPhone15,2"); Thread.sleep(3500)
+        assertEquals("not for a phone", false, vm.macTip.value); stop()
+
+        mirror("MacBookPro18,3"); until("tip") { vm.macTip.value }; Thread.sleep(900)
+        inst.uiAutomation.takeScreenshot()?.let { b -> java.io.File(ctx.getExternalFilesDir(null), "mac.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); until("closed") { !vm.macTip.value }
+        assertEquals("still mirroring", true, vm.mirrorFullscreen); stop()
+
+        mirror("Mac15,6"); until("tip again") { vm.macTip.value }; Thread.sleep(700)
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(200); inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+        until("never again") { !vm.macTip.value && !set.getBoolean("mac_tip", true) }; stop()
+
+        mirror("Mac15,6"); Thread.sleep(3500)
+        assertEquals("asked not to", false, vm.macTip.value); stop()
+        set.edit().putBoolean("mac_tip", true).commit()
+        act!!.finish()
+    }
 }

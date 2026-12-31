@@ -362,4 +362,8 @@
     <string name="type_range">From %1$d to %2$d</string>
     <string name="type_save">Save</string>
     <string name="type_cancel">Cancel</string>
+    <string name="mac_tip_title">Got videos on this Mac?</string>
+    <string name="mac_tip_text">They can play here at full quality, without mirroring, with covers and subtitles.\n\nOn the Mac, open this in the browser and choose Download for this Mac:</string>
+    <string name="mac_tip_later">Not now</string>
+    <string name="mac_tip_never">Do not show again</string>
 </resources>

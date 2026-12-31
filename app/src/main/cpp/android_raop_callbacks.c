@@ -63,6 +63,7 @@ void android_callbacks_init(android_callback_ctx_t *ctx, JNIEnv *env, jobject ca
     ctx->on_coverart = (*env)->GetMethodID(env, cls, "onCoverArt", "([B)V");
     ctx->on_progress = (*env)->GetMethodID(env, cls, "onProgress", "(JJJ)V");
     ctx->on_dacp_id = (*env)->GetMethodID(env, cls, "onDacpId", "(Ljava/lang/String;Ljava/lang/String;)V");
+    ctx->on_sender = (*env)->GetMethodID(env, cls, "onSender", "(Ljava/lang/String;)V");
     ctx->on_mirror_running = (*env)->GetMethodID(env, cls, "onMirrorRunning", "(Z)V");
     ctx->on_video_play = (*env)->GetMethodID(env, cls, "onVideoPlay", "(Ljava/lang/String;F)V");
     ctx->on_video_scrub = (*env)->GetMethodID(env, cls, "onVideoScrub", "(F)V");
@@ -265,6 +266,21 @@ static void _audio_remote_control_id(void *cls, const char *dacp_id, const char 
     (*env)->DeleteLocalRef(env, jremote);
 }
 
+// "iPhone15,2", "MacBookPro18,3"; admitting it or not is decided elsewhere
+static void _report_client_request(void *cls, char *deviceid, char *model, char *name, bool *admit) {
+    android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
+    JNIEnv *env = _get_env(ctx);
+    if (!env) return;
+    char plain[64]; size_t n = 0;
+    // from the network: only what a Java string takes as it is
+    for (const char *c = model ? model : ""; *c && n < sizeof(plain) - 1; c++)
+        if (*c >= 0x20 && *c < 0x7f) plain[n++] = *c;
+    plain[n] = 0;
+    jstring jmodel = (*env)->NewStringUTF(env, plain);
+    (*env)->CallVoidMethod(env, ctx->callback_obj, ctx->on_sender, jmodel);
+    (*env)->DeleteLocalRef(env, jmodel);
+}
+
 static void _audio_set_progress(void *cls, uint32_t *start, uint32_t *curr, uint32_t *end) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     JNIEnv *env = _get_env(ctx);
@@ -408,6 +424,7 @@ void android_callbacks_fill(raop_callbacks_t *cbs, android_callback_ctx_t *ctx) 
     cbs->audio_set_coverart = _audio_set_coverart;
     cbs->audio_stop_coverart_rendering = _audio_stop_coverart_rendering;
     cbs->audio_remote_control_id = _audio_remote_control_id;
+    cbs->report_client_request = _report_client_request;
     cbs->audio_set_progress = _audio_set_progress;
     cbs->audio_get_format = _audio_get_format;
     cbs->video_report_size = _video_report_size;

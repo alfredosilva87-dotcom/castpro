@@ -52,6 +52,8 @@ Na TV, abra **Celular** e aponte a câmera do telefone para o código. Abre uma 
 2. O app não é assinado pela Apple, então na primeira vez o Mac bloqueia. Vá em **Ajustes do Sistema > Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
 3. Na TV, abra **Vídeos** e digite o código de 6 números que aparece na janela do Mac.
 
+Versões novas aparecem na própria janela do app, com o botão **Atualizar** (a partir da 1.9.1).
+
 Para capas de arquivos MKV, instale também o `ffmpeg` (`brew install ffmpeg`).
 
 ## Privacidade

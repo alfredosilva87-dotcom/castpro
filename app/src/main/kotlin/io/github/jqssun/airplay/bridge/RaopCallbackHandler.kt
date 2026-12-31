@@ -17,6 +17,8 @@ interface RaopCallbackHandler {
     fun onCoverArt(data: ByteArray)
     fun onProgress(start: Long, curr: Long, end: Long)
     fun onDacpId(dacpId: String, activeRemote: String)
+    // what is connecting, as Apple names it: "iPhone15,2", "MacBookPro18,3"
+    fun onSender(model: String)
     fun onMirrorRunning(running: Boolean)
     // video (hls), distinct from mirroring and raop audio
     fun onVideoPlay(location: String, startPositionSeconds: Float)

@@ -327,12 +327,13 @@ func t(_ p: String, _ e: String) -> String { pt ? p : e }
     private let folder = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let videos = LibraryServer()
     private var window: NSWindow?
+    private let updates = Atualizador()
     private lazy var info = Info(code: Pairing.code, open: { NSWorkspace.shared.open($0) }, pick: { [weak self] in self?.pickFolder() },
                                  add: { [weak self] in self?.addFolder() }, turn: { [weak self] in self?.turn($0, $1) }, drop: { [weak self] in self?.drop($0) })
 
     @objc private func showWindow() {
         if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: Janela(info: info)))
+            let w = NSWindow(contentViewController: NSHostingController(rootView: Janela(info: info, updates: updates)))
             w.title = "CastPro"
             w.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
             w.titlebarAppearsTransparent = true
@@ -378,6 +379,7 @@ func t(_ p: String, _ e: String) -> String { pt ? p : e }
         show(.waiting)
         server.start()
         share()
+        Task { await updates.watch() }
         Task { await videos.start(port: servicePort + 1) }
         // started with the Mac: quietly, with only the icon by the clock and in the Dock
         let e = NSAppleEventManager.shared().currentAppleEvent

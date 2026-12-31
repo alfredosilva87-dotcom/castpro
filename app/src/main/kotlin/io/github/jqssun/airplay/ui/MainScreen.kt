@@ -135,7 +135,7 @@ fun MainScreen(
 
     DisposableEffect(fullscreen) {
         viewModel.mirrorFullscreen = fullscreen
-        onDispose { viewModel.mirrorFullscreen = false }
+        onDispose { viewModel.mirrorFullscreen = false; viewModel.mirrorPanel.value = false }
     }
 
     val activity = LocalContext.current as? Activity
@@ -794,6 +794,12 @@ private fun FullscreenVideo(
         }
         CaptionOverlay(viewModel, Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp))
         RemoteHintOverlay(viewModel, Modifier.align(Alignment.TopCenter).padding(top = 36.dp))
+        val panel by viewModel.mirrorPanel.collectAsState()
+        androidx.compose.animation.AnimatedVisibility(controlsVisible && tv && !panel, Modifier.align(Alignment.TopEnd).padding(30.dp)) {
+            Text(stringResource(R.string.mirror_choose), Modifier.clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.66f)).padding(horizontal = 14.dp, vertical = 7.dp),
+                color = Color.White, fontSize = 13.sp)
+        }
+        if (panel) MirrorPanel(viewModel)
         var showRes by remember { mutableStateOf(false) }
         LaunchedEffect(videoResolution) {
             if (videoResolution.isNotEmpty()) {
@@ -836,6 +842,22 @@ private fun CaptionOverlay(viewModel: MainViewModel, modifier: Modifier) {
         text, modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 16.dp, vertical = 8.dp),
         color = Color.White, fontSize = 24.sp, lineHeight = 31.sp, textAlign = TextAlign.Center
     )
+}
+
+// captions of what the phone is playing, without leaving the picture
+@Composable
+private fun MirrorPanel(viewModel: MainViewModel) {
+    val on by viewModel.pref(Prefs.CAPTIONS).collectAsState()
+    val lang by viewModel.pref(Prefs.CAPTIONS_LANG).collectAsState()
+    val code by viewModel.pref(Prefs.CAPTIONS_CODE).collectAsState()
+    val close = { viewModel.mirrorPanel.value = false }
+    val choices = buildList {
+        add(Choice(stringResource(R.string.subs_none), !on || code.isEmpty()) { viewModel.set(Prefs.CAPTIONS, false); close() })
+        if (code.isNotEmpty()) listOf("pt-BR" to R.string.subs_hear_pt, "en-US" to R.string.subs_hear_en).forEach { (l, name) ->
+            add(Choice(stringResource(name), on && lang == l) { viewModel.set(Prefs.CAPTIONS_LANG, l); viewModel.set(Prefs.CAPTIONS, true); close() })
+        }
+    }
+    ChoicePanel(listOf(ChoiceGroup(stringResource(R.string.section_captions), choices, stringResource(if (code.isEmpty()) R.string.mirror_no_code else R.string.mirror_note))), Alignment.CenterEnd, close)
 }
 
 // which button went to the sender, and whether it answered

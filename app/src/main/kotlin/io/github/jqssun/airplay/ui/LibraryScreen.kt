@@ -60,6 +60,13 @@ import io.github.jqssun.airplay.library.Library
 import io.github.jqssun.airplay.library.LibraryState
 import io.github.jqssun.airplay.library.Progress
 import io.github.jqssun.airplay.library.Trouble
+import io.github.jqssun.airplay.library.Subs
+import io.github.jqssun.airplay.library.TrackChoice
+import io.github.jqssun.airplay.library.WordsState
+import io.github.jqssun.airplay.library.sameLanguage
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.ui.input.pointer.pointerInput
 import io.github.jqssun.airplay.library.Video
 import io.github.jqssun.airplay.library.continueWatching
 import io.github.jqssun.airplay.ui.theme.LocalPalette
@@ -290,7 +297,7 @@ private fun Cover(lib: Library, c: Card, at: Progress?, modifier: Modifier, onFo
     }
 }
 
-// OK pauses, left and right move 10 s, fast forward and rewind change the video, menu turns subtitles on and off
+// OK pauses, left and right move 10 s, fast forward and rewind change the video, down or menu opens subtitles and sound
 @OptIn(UnstableApi::class)
 @Composable
 internal fun LibraryPlayer(lib: Library) {
@@ -306,13 +313,19 @@ internal fun LibraryPlayer(lib: Library) {
     var seekTo by remember(player) { mutableStateOf<Long?>(null) }
     var tick by remember(player) { mutableIntStateOf(0) }     // any key shows the controls again
     var controls by remember(player) { mutableStateOf(true) }
-    var subtitles by remember(player) { mutableStateOf<Int?>(null) }
+    var panel by remember(player) { mutableStateOf(false) }
+    val subs by lib.subs.collectAsState()
+    val words by lib.words.collectAsState()
+    var sound by remember(player) { mutableStateOf<String?>(null) } // which voices are on; null until known
 
     DisposableEffect(player) {
         val l = object : Player.Listener {
             override fun onEvents(p: Player, events: Player.Events) {
                 playing = p.isPlaying; wanted = p.playWhenReady
                 loading = p.playbackState == Player.STATE_BUFFERING
+            }
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                sound = lib.sounds().withIndex().firstOrNull { it.value.on }?.let { "${it.index} ${it.value.lang}" } ?: if (tracks.isEmpty) null else "none"
             }
             override fun onVideoSizeChanged(videoSize: VideoSize) { size = videoSize }
             override fun onCues(cueGroup: CueGroup) { cues = cueGroup.cues.mapNotNull { it.text?.toString()?.trim() }.joinToString("\n") }
@@ -325,8 +338,19 @@ internal fun LibraryPlayer(lib: Library) {
         while (true) {
             pos = player.currentPosition; dur = maxOf(player.duration, 0)
             if (++n % 40 == 0 && player.isPlaying) lib.save() // a power cut must not lose the place
-            delay(250)
+            delay(if (lib.words.value != null) 100 else 250)
         }
+    }
+    LaunchedEffect(now.video.id, subs, sound) { if (sound != null) lib.follow(now.video) }
+    var wordsNote by remember(player) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(words?.state, words?.lines?.isEmpty()) {
+        wordsNote = when (words?.state) {
+            WordsState.WORKING -> R.string.subs_writing.takeIf { words?.lines.isNullOrEmpty() }
+            WordsState.LANGUAGE -> R.string.subs_no_language
+            WordsState.FAILED -> R.string.subs_failed
+            else -> null
+        }
+        if (words?.state != WordsState.WORKING) { delay(6_000); wordsNote = null }
     }
     // several presses make one jump: each one would fetch from the computer again
     LaunchedEffect(seekTo) {
@@ -337,19 +361,20 @@ internal fun LibraryPlayer(lib: Library) {
     LaunchedEffect(now.video.id) { tick++; seekTo = null }
     LaunchedEffect(tick, wanted, seekTo == null) {
         controls = true
-        if (wanted && seekTo == null) { delay(4_000); controls = false; subtitles = null }
+        if (wanted && seekTo == null) { delay(4_000); controls = false }
     }
     val screen = LocalView.current
     DisposableEffect(playing) { screen.keepScreenOn = playing; onDispose { screen.keepScreenOn = false } }
     BackHandler { lib.stop() }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocusUntilLanded(attempts = 30) }
+    LaunchedEffect(panel) { if (!panel) focus.requestFocusUntilLanded(attempts = 30) }
 
     fun jump(ms: Long) {
         if (dur > 0) seekTo = ((seekTo ?: player.currentPosition) + ms).coerceIn(0, maxOf(dur - 1_000, 0))
         tick++
     }
     fun key(e: KeyEvent): Boolean {
+        if (panel) return false
         val down = e.action == KeyEvent.ACTION_DOWN
         val first = down && e.repeatCount == 0
         when (e.keyCode) {
@@ -361,11 +386,8 @@ internal fun LibraryPlayer(lib: Library) {
             KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_PREVIOUS -> if (first) { lib.previous(); tick++ }
             KeyEvent.KEYCODE_DPAD_LEFT -> if (down && e.repeatCount % 4 == 0) jump(-10_000)
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (down && e.repeatCount % 4 == 0) jump(10_000)
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (first) tick++
-            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_CAPTIONS -> if (first) {
-                subtitles = when (lib.toggleSubtitles()) { true -> R.string.player_subs_on; false -> R.string.player_subs_off; null -> R.string.player_subs_none }
-                tick++
-            }
+            KeyEvent.KEYCODE_DPAD_UP -> if (first) tick++
+            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_CAPTIONS -> if (first) panel = true
             KeyEvent.KEYCODE_MEDIA_STOP -> if (first) lib.stop()
             else -> return false
         }
@@ -380,9 +402,10 @@ internal fun LibraryPlayer(lib: Library) {
         key(player) { VideoSurfaceView({ player.setVideoSurface(it) }, { player.clearVideoSurface(it) }, aspect) }
 
         val shade = Color.Black.copy(alpha = 0.72f)
-        if (cues.isNotEmpty()) Text(
-            cues, Modifier.align(Alignment.BottomCenter).padding(bottom = if (controls) 118.dp else 36.dp)
-                .clip(RoundedCornerShape(8.dp)).background(shade).padding(horizontal = 16.dp, vertical = 8.dp),
+        val say = if (words != null) words!!.at(pos) else cues
+        if (say.isNotEmpty()) Text(
+            say, Modifier.align(Alignment.BottomCenter).padding(bottom = if (controls) 118.dp else 36.dp)
+                .clip(RoundedCornerShape(8.dp)).background(shade).padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 640.dp),
             color = Color.White, fontSize = 24.sp, lineHeight = 31.sp, textAlign = TextAlign.Center
         )
 
@@ -397,7 +420,7 @@ internal fun LibraryPlayer(lib: Library) {
             !wanted -> Icon(Icons.Default.Pause, null, Modifier.size(84.dp).clip(RoundedCornerShape(42.dp)).background(shade).padding(18.dp), tint = Color.White)
         }
 
-        val note = subtitles ?: R.string.player_no_sound.takeIf { trouble == Trouble.NO_SOUND && controls }
+        val note = wordsNote ?: R.string.player_no_sound.takeIf { trouble == Trouble.NO_SOUND && controls }
         if (note != null) Text(stringResource(note), Modifier.align(Alignment.TopEnd).padding(30.dp).clip(RoundedCornerShape(12.dp))
             .background(shade).padding(horizontal = 16.dp, vertical = 9.dp), color = Color.White, fontSize = 15.sp)
 
@@ -427,7 +450,16 @@ internal fun LibraryPlayer(lib: Library) {
                     Text(formatVideoTime(dur), color = Color.White, fontSize = 14.sp)
                 }
                 Spacer(Modifier.height(10.dp))
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.14f))))
+                            .pointerInput(Unit) { detectTapGestures { panel = true } }.padding(horizontal = 13.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.ClosedCaption, null, Modifier.size(18.dp), tint = Color.White)
+                        Text("  " + stringResource(R.string.player_choose) + "  ▼", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.width(16.dp))
                     Text(stringResource(R.string.player_keys), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, maxLines = 1)
                     Spacer(Modifier.weight(1f))
                     now.next?.let {
@@ -437,7 +469,35 @@ internal fun LibraryPlayer(lib: Library) {
                 }
             }
         }
+        if (panel) PlayerPanel(lib, subs) { panel = false; tick++ }
     }
+}
+
+@Composable
+private fun languageName(tag: String): String {
+    val here = LocalConfiguration.current.locales[0]
+    return java.util.Locale.forLanguageTag(tag).getDisplayLanguage(here).replaceFirstChar { it.titlecase(here) }
+}
+
+// what to read and what to hear
+@Composable
+private fun PlayerPanel(lib: Library, subs: String, onClose: () -> Unit) {
+    val texts = remember { lib.texts().filter { it.plays } }
+    val sounds = remember { lib.sounds().filter { it.plays } }
+    // two tracks may share a language: then what sets them apart is shown too
+    @Composable fun name(t: TrackChoice, all: List<TrackChoice>): String {
+        val l = t.lang?.takeIf { it != "und" }?.let { languageName(it) } ?: return t.label ?: stringResource(R.string.subs_unknown)
+        return if (all.count { sameLanguage(it.lang, t.lang) } > 1 && t.label != null) "$l (${t.label})" else l
+    }
+    val made = subs == Subs.SAID || Subs.toLang(subs) != null
+    val read = buildList {
+        add(Choice(stringResource(R.string.subs_none), !made && texts.none { it.on }) { lib.setSubs(Subs.OFF); onClose() })
+        if (lib.canHear()) add(Choice(stringResource(R.string.subs_said), subs == Subs.SAID, stringResource(R.string.subs_said_note)) { lib.setSubs(Subs.SAID); onClose() })
+        texts.forEach { t -> add(Choice(name(t, texts), !made && t.on, stringResource(R.string.subs_file_note)) { lib.setSubs(t); onClose() }) }
+        lib.translations().forEach { l -> add(Choice(languageName(l), subs == Subs.to(l), stringResource(R.string.subs_to_note)) { lib.setSubs(Subs.to(l)); onClose() }) }
+    }
+    val hear = if (sounds.size < 2) emptyList() else listOf(ChoiceGroup(stringResource(R.string.player_sound), sounds.map { t -> Choice(name(t, sounds), t.on) { lib.setSound(t); onClose() } }))
+    ChoicePanel(listOf(ChoiceGroup(stringResource(R.string.section_captions), read)) + hear, Alignment.CenterEnd, onClose)
 }
 
 private const val UP_NEXT_MS = 15_000L

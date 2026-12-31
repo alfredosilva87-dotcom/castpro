@@ -11,7 +11,7 @@ for n in 16 32 128 256; do
   sips -z $((n*2)) $((n*2)) ../app/src/main/res/drawable-nodpi/app_icon.png --out "$TMP/i.iconset/icon_${n}x${n}@2x.png" >/dev/null
 done
 iconutil -c icns "$TMP/i.iconset" -o "$APP/Contents/Resources/CastPro.icns"
-swiftc -O -parse-as-library -swift-version 5 Legendas.swift Biblioteca.swift Janela.swift Sinopses.swift -o "$APP/Contents/MacOS/Legendas"
+swiftc -O -parse-as-library -swift-version 5 Legendas.swift Biblioteca.swift Janela.swift Sinopses.swift Falas.swift -o "$APP/Contents/MacOS/Legendas"
 cat > "$APP/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -20,7 +20,7 @@ cat > "$APP/Contents/Info.plist" <<'P'
 <key>CFBundleName</key><string>CastPro Legendas</string>
 <key>CFBundleExecutable</key><string>Legendas</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.2</string>
+<key>CFBundleShortVersionString</key><string>1.3</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>CFBundleIconFile</key><string>CastPro</string>
 <key>NSBonjourServices</key><array><string>_castpro-cc._tcp</string></array>

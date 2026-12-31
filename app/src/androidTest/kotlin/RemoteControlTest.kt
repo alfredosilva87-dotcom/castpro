@@ -112,6 +112,21 @@ class RemoteControlTest {
             Thread.sleep(700)
             assertEquals(5, phone.got.size)
 
+            // captions are chosen over the picture, and then the keys do not reach the phone
+            val set = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+            fun shot(n: String) = inst.uiAutomation.takeScreenshot()?.let { b -> java.io.File(ctx.getExternalFilesDir(null), "$n.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+            set.edit().putString("captions_code", "123456").putBoolean("captions", false).putString("captions_lang", "pt-BR").commit()
+            inst.sendKeyDownUpSync(KeyEvent.KEYCODE_MENU); until("panel") { vm.mirrorPanel.value }; Thread.sleep(900); shot("espelho-painel")
+            repeat(2) { inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(200) }
+            inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            until("panel closed") { !vm.mirrorPanel.value }
+            assertEquals("en-US" to true, set.getString("captions_lang", "") to set.getBoolean("captions", false))
+            inst.sendKeyDownUpSync(KeyEvent.KEYCODE_MENU); until("panel again") { vm.mirrorPanel.value }; Thread.sleep(500)
+            inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); until("back closes the panel") { !vm.mirrorPanel.value }
+            assertEquals("still mirroring", true, vm.mirrorFullscreen)
+            assertEquals("nothing went to the phone", 5, phone.got.size)
+            set.edit().putString("captions_code", "").putBoolean("captions", false).putString("captions_lang", "pt-BR").commit()
+
             phone.http.close() // phone gone: say so
             inst.sendKeyDownUpSync(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             until("hint says no answer") { vm.remoteHint.value?.answered == false }

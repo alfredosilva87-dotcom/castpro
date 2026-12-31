@@ -98,7 +98,7 @@ actor Library {
     }
 
     // macOS itself cannot open mkv and a few others; ffmpeg can, where it is installed
-    private static func run(_ name: String, _ args: [String]) async -> Data? {
+    static func run(_ name: String, _ args: [String], limit seconds: Double = 20) async -> Data? {
         guard let tool = tool(name) else { return nil }
         return await withCheckedContinuation { c in
             DispatchQueue.global(qos: .utility).async {
@@ -107,10 +107,10 @@ actor Library {
                 p.standardOutput = out; p.standardError = FileHandle.nullDevice; p.standardInput = FileHandle.nullDevice
                 guard (try? p.run()) != nil else { c.resume(returning: nil); return }
                 let limit = DispatchWorkItem { p.terminate() }
-                DispatchQueue.global().asyncAfter(deadline: .now() + 20, execute: limit)
+                DispatchQueue.global().asyncAfter(deadline: .now() + seconds, execute: limit)
                 let d = out.fileHandleForReading.readDataToEndOfFile()
                 p.waitUntilExit(); limit.cancel()
-                c.resume(returning: p.terminationStatus == 0 && !d.isEmpty ? d : nil)
+                c.resume(returning: p.terminationStatus == 0 && (!d.isEmpty || args.contains("-y")) ? d : nil)
             }
         }
     }
@@ -253,7 +253,12 @@ actor LibraryServer {
         }
         wrong = 0
         let part = r.path.split(separator: "/").map(String.init)
-        if part == ["list"] { return try await reply(c, json: await library.list()) }
+        if part == ["list"] { 
+            var l = await library.list()
+            l["hear"] = await Falas.languages()
+            l["turn"] = await Falas.pairs()
+            return try await reply(c, json: l)
+        }
         if part == ["about"] { return try await reply(c, json: await Sinopses.shared.about(r.query["name"] ?? "", pt: r.query["lang"] == "pt")) }
         if part == ["art"] {
             guard let d = await Sinopses.shared.art(r.query["name"] ?? "") else { return try await reply(c, 404) }
@@ -269,6 +274,12 @@ actor LibraryServer {
             // old subtitle files are often not UTF-8, which is all the TV reads
             let text = String(data: d, encoding: .utf8) ?? String(data: d, encoding: .windowsCP1252) ?? ""
             try await reply(c, 200, "text/plain; charset=utf-8", Data(text.utf8))
+        case "words": // what is said, or its translation; the part after the cues the TV already has
+            // these end up in a file name and in arguments
+            let ok = [r.query["lang"], r.query["to"]].allSatisfy { ($0 ?? "").range(of: "^[A-Za-z]{0,3}(-[A-Za-z0-9]{2,4})?$", options: .regularExpression) != nil }
+            guard ok, let lang = r.query["lang"], !lang.isEmpty, let track = Int(r.query["track"] ?? "0"), (0..<32).contains(track),
+                  let from = Int(r.query["from"] ?? "0"), from >= 0 else { return try await reply(c, 400) }
+            try await reply(c, json: await Falas.shared.get(v, track: track, lang: lang, to: r.query["to"], from: from))
         case "video": try await stream(c, r, v)
         default: try await reply(c, 404)
         }

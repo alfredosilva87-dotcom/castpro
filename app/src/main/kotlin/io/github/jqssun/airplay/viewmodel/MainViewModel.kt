@@ -101,13 +101,15 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
 
     // mirror is on the whole screen, so the remote has nothing of ours to operate
     @Volatile var mirrorFullscreen = false
+    val mirrorPanel = MutableStateFlow(false) // captions, chosen over the mirrored picture
     private val _remoteHint = MutableStateFlow<RemoteHint?>(null)
     val remoteHint: StateFlow<RemoteHint?> = _remoteHint.asStateFlow()
 
     // true = the key was for the sender
     fun mirrorKey(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_MENU && mirrorFullscreen && pref(Prefs.CAPTIONS_CODE).value.isNotEmpty()) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) set(Prefs.CAPTIONS, !pref(Prefs.CAPTIONS).value)
+        if (mirrorPanel.value) return false // the keys are for the panel
+        if (event.keyCode == KeyEvent.KEYCODE_MENU && mirrorFullscreen) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) mirrorPanel.value = true
             return true
         }
         val command = remoteCommand(event.keyCode) ?: return false

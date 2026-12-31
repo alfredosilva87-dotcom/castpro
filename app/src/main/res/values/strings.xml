@@ -77,11 +77,10 @@
     <string name="export_logs_chooser_title">Export logs</string>
 
     <!-- Settings sections -->
-    <string name="section_server">Server</string>
+    <string name="section_server">Name and start</string>
     <string name="section_connection">Connection</string>
     <string name="section_display">Display</string>
-    <string name="section_decode">Decode</string>
-    <string name="section_developer">Developer</string>
+    <string name="section_developer">Advanced</string>
 
     <!-- Settings: Server -->
     <string name="setting_server_name">TV name on your iPhone</string>
@@ -126,7 +125,6 @@
     <string name="chip_usb_only">USB only</string>
     <string name="setting_resolution">Resolution</string>
     <string name="setting_resolution_desc">Video resolution advertised to senders</string>
-    <string name="setting_resolution_placeholder">[W]x[H]</string>
     <string name="setting_resolution_width">Width</string>
     <string name="setting_resolution_height">Height</string>
     <string name="setting_max_fps">Maximum FPS</string>
@@ -151,8 +149,6 @@
     <string name="setting_sync_client_volume_desc">Use sender volume for receiver volume automatically</string>
 
     <!-- Settings: Developer -->
-    <string name="setting_developer_options">Developer options</string>
-    <string name="setting_developer_options_desc">Show options for advanced users</string>
     <string name="setting_key_allow_frame_drop">MediaFormat.KEY_ALLOW_FRAME_DROP</string>
     <string name="setting_key_allow_frame_drop_desc">Allow video decoders to drop frames internally to keep up on Android 10+</string>
     <string name="setting_realtime_decoder_priority">MediaFormat.KEY_PRIORITY</string>
@@ -171,7 +167,6 @@
     <string name="audio_delay_value">%dms</string>
     <string name="setting_audio_auto_buffer">Automatic software audio buffer size</string>
     <string name="setting_audio_auto_buffer_desc">Adaptively tune the software audio buffer according to network conditions and device performance; slider adjusts how much jitter the buffer can absorb</string>
-    <string name="audio_adaptive_value">%1$d%% (%2$s)</string>
     <string-array name="audio_adaptive_step_names">
         <item>Lowest Latency</item>
         <item>Lower Latency</item>
@@ -251,7 +246,7 @@
     <string name="setting_return_previous_desc">When mirroring ends, the TV goes back to what was open</string>
     <string name="setting_wake">Wake the TV on connect</string>
     <string name="setting_wake_desc">Turns the screen on when a device starts mirroring. Needs opening on connect</string>
-    <string name="section_sync">Lip sync</string>
+    <string name="section_sync">Sound</string>
     <string name="setting_av_sync">Sync voice and picture</string>
     <string name="setting_av_sync_desc">Measures both delays and holds back whichever is early</string>
     <string name="setting_av_trim">Fine tuning</string>
@@ -264,7 +259,7 @@
     <string name="remote_no_answer">The device did not answer</string>
     <string name="section_captions">Captions</string>
     <string name="setting_captions">Live captions</string>
-    <string name="setting_captions_desc">Your Mac writes what is said. Sound and picture stay 2 seconds behind the phone, so turn it off for games. The menu button turns it on and off while mirroring</string>
+    <string name="setting_captions_desc">Your Mac writes what is said while mirroring. Sound and picture stay 2 seconds behind the phone: turn it off for games. While mirroring, ☰ opens this choice</string>
     <string name="setting_captions_lang">Spoken language</string>
     <string name="setting_captions_lang_desc">Language of the video, not of the app</string>
     <string name="setting_captions_code">Code shown on the Mac</string>
@@ -288,12 +283,25 @@
     <string name="player_no_connection">Lost the connection to the Mac.\nCheck that it is on and press OK to try again.</string>
     <string name="player_unreadable">The TV cannot open this video.\nPress ⏩ for the next one or Back to leave.</string>
     <string name="player_no_sound">The TV cannot play the sound format of this video</string>
-    <string name="player_subs_on">Subtitles on</string>
-    <string name="player_subs_off">Subtitles off</string>
-    <string name="player_subs_none">This video has no subtitles</string>
+    <string name="player_choose">Subtitles and sound</string>
+    <string name="player_sound">Sound</string>
+    <string name="subs_none">No subtitles</string>
+    <string name="subs_said">Same as the voices</string>
+    <string name="subs_said_note">Written by your Mac from what is said</string>
+    <string name="subs_file_note">From the file. May differ from a dub</string>
+    <string name="subs_to_note">Translated by your Mac</string>
+    <string name="subs_unknown">Not named</string>
+    <string name="subs_writing">Your Mac is writing the subtitles…</string>
+    <string name="subs_no_language">This language is not installed on the Mac</string>
+    <string name="subs_failed">The Mac could not make these subtitles</string>
+    <string name="subs_hear_pt">They speak Portuguese</string>
+    <string name="subs_hear_en">They speak English</string>
+    <string name="mirror_choose">☰  Captions</string>
+    <string name="mirror_note">Your Mac writes what is said, in the same language. Sound and picture stay 2 seconds behind the phone.</string>
+    <string name="mirror_no_code">Captions need your Mac. Open Videos in the menu of this app and type the code shown there.</string>
     <string name="player_up_next">Up next in %1$d s</string>
     <string name="player_next">Up next: %1$s</string>
-    <string name="player_keys">OK pauses   ·   ◀ ▶ 10 s   ·   ⏪ ⏩ changes video   ·   ☰ subtitles</string>
+    <string name="player_keys">OK pauses   ·   ◀ ▶ 10 s   ·   ⏪ ⏩ changes video</string>
     <string name="card_library">My videos</string>
     <string name="card_library_sub">Films and series from your Mac folder</string>
     <string name="card_captions">Voice captions</string>
@@ -344,4 +352,14 @@
     <string name="phone_or_type">Or type this in the browser, then the code:</string>
     <string name="phone_no_network">Connect the TV to your Wi-Fi to use the phone.</string>
     <string name="phone_off">The phone remote is off.</string>
+    <string name="section_server_holds">TV name, start with the TV</string>
+    <string name="section_connection_holds">Open by itself, remote, PIN</string>
+    <string name="section_display_holds">Resolution, frames, colours</string>
+    <string name="section_sync_holds">Voice and picture together, volume</string>
+    <string name="section_captions_holds">Mirroring captions, Mac code</string>
+    <string name="section_developer_holds">Technical options. Usually best left alone</string>
+    <string name="setting_audio_steady">Sound: delay or stability</string>
+    <string name="type_range">From %1$d to %2$d</string>
+    <string name="type_save">Save</string>
+    <string name="type_cancel">Cancel</string>
 </resources>

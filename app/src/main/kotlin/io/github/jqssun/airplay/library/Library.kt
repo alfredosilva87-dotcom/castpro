@@ -17,6 +17,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import io.github.jqssun.airplay.withAppLanguage
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -34,7 +35,7 @@ import org.json.JSONObject
 enum class LibraryState { NO_CODE, SEARCHING, WRONG_CODE, NOT_FOUND, NO_FOLDER, READY }
 
 data class LibraryView(val state: LibraryState = LibraryState.SEARCHING, val name: String = "", val videos: List<Video> = emptyList(),
-    val offline: Boolean = false) {  // offline: the list from last time, the computer is not there now
+    val offline: Boolean = false, val hear: List<String> = emptyList(), val turn: List<Pair<String, String>> = emptyList()) {  // offline: the list from last time, the computer is not there now
     val titles: List<Title> by lazy { Titles.of(videos) }
 }
 
@@ -74,7 +75,7 @@ class Library(private val ctx: Context, private val code: () -> String, host: ()
                 val text = client.list()
                 client.parse(text).also { if (it.videos.isNotEmpty()) runCatching { listFile.writeText(text) } }
             }
-            LibraryView(if (l.videos.isEmpty()) LibraryState.NO_FOLDER else LibraryState.READY, l.name, l.videos)
+            LibraryView(if (l.videos.isEmpty()) LibraryState.NO_FOLDER else LibraryState.READY, l.name, l.videos, false, l.hear, l.turn)
         } catch (_: WrongCode) {
             LibraryView(LibraryState.WRONG_CODE)
         } catch (e: Exception) {
@@ -87,7 +88,7 @@ class Library(private val ctx: Context, private val code: () -> String, host: ()
     // shown at once while the computer is looked for
     private suspend fun _remembered(): LibraryView? = withContext(Dispatchers.IO) {
         runCatching { client.parse(listFile.readText()) }.getOrNull()?.takeIf { it.videos.isNotEmpty() }
-            ?.let { LibraryView(LibraryState.READY, it.name, it.videos, offline = true) }
+            ?.let { LibraryView(LibraryState.READY, it.name, it.videos, offline = true, it.hear, it.turn) }
     }
 
     // MARK: covers
@@ -189,12 +190,15 @@ class Library(private val ctx: Context, private val code: () -> String, host: ()
             .setPauseAtEndOfMediaItems(series == null)
             .build()
         player = p
-        val lang = Locale.getDefault().language
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-            .setPreferredAudioLanguage(lang).setPreferredTextLanguage(lang).setSelectUndeterminedTextLanguage(true).build()
+            .setPreferredAudioLanguage(chosen.getString("audio", null) ?: _mine()).setSelectUndeterminedTextLanguage(true).build()
+        _words.value = null
+        _fileSubs(p)
         p.addListener(object : Player.Listener {
             override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
                 _show(p.currentMediaItemIndex)
+                // a track picked by hand belongs to the video before; its language goes on
+                p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().clearOverrides().build()
                 // the first one was given its place already
                 if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) _resume(p)
             }
@@ -220,6 +224,7 @@ class Library(private val ctx: Context, private val code: () -> String, host: ()
                 _trouble(if (net) Trouble.CONNECTION else Trouble.UNREADABLE)
             }
             override fun onTracksChanged(tracks: Tracks) {
+                _fileSubs(p)
                 if (tracks.containsType(C.TRACK_TYPE_AUDIO) && !tracks.isTypeSupported(C.TRACK_TYPE_AUDIO)) _trouble(Trouble.NO_SOUND)
             }
         })
@@ -252,7 +257,7 @@ class Library(private val ctx: Context, private val code: () -> String, host: ()
         .setSubtitleConfigurations(v.subs.mapIndexed { i, s ->
             MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse("castpro://sub/${v.id}/$i"))
                 .setMimeType(if (s.type == "vtt") MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
-                .setLabel(s.name).setSelectionFlags(if (i == 0) C.SELECTION_FLAG_DEFAULT else 0).build()
+                .setLabel(s.name).setLanguage(_suffix(v, s)).setSelectionFlags(if (i == 0) C.SELECTION_FLAG_DEFAULT else 0).build()
         }).build()
 
     fun next() { player?.let { if (it.hasNextMediaItem()) { it.seekToNextMediaItem(); _wake(it) } } }
@@ -284,13 +289,112 @@ class Library(private val ctx: Context, private val code: () -> String, host: ()
         p.play()
     }
 
-    // true = subtitles are on now; null = this video has none
-    fun toggleSubtitles(): Boolean? {
-        val p = player ?: return null
-        if (!p.currentTracks.containsType(C.TRACK_TYPE_TEXT)) return null
-        val on = C.TRACK_TYPE_TEXT in p.trackSelectionParameters.disabledTrackTypes
-        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !on).build()
-        return on
+    // MARK: subtitles and sound tracks
+
+    private val chosen = ctx.getSharedPreferences("player", Context.MODE_PRIVATE)
+    private val _subs = MutableStateFlow(chosen.getString("subs", null) ?: Subs.AUTO)
+    val subs: StateFlow<String> = _subs.asStateFlow()               // see Subs
+    private val _words = MutableStateFlow<Words?>(null)
+    val words: StateFlow<Words?> = _words.asStateFlow()
+
+    // the app may be in another language than the TV
+    private fun _mine() = ctx.withAppLanguage().resources.configuration.locales[0].language
+
+    // film.en.srt
+    private fun _suffix(v: Video, s: Subtitle) = s.name.substringAfterLast('.', "").takeIf { it.length in 2..5 && s.name.length > it.length + 1 && Regex("[A-Za-z]{2,3}(-[A-Za-z]{2})?").matches(it) }
+
+    private fun _tracks(type: Int): List<TrackChoice> = player?.currentTracks?.groups.orEmpty().filter { it.type == type }.flatMapIndexed { g, t ->
+        List(t.length) { i -> t.getTrackFormat(i).let { f -> TrackChoice(f.language, f.label, t.isTrackSelected(i), g, i, t.isTrackSupported(i)) } }
+    }
+    fun texts() = _tracks(C.TRACK_TYPE_TEXT)
+    fun sounds() = _tracks(C.TRACK_TYPE_AUDIO)
+    private fun _heard(): Pair<Int, String?> = sounds().withIndex().firstOrNull { it.value.on }.let { (it?.index ?: 0) to it?.value?.lang }
+
+    // the one that came with the video. nothing chosen: only when the voices are not in the viewer's language
+    private fun _fileSubs(p: ExoPlayer) {
+        val s = _subs.value
+        val lang = Subs.fileLang(s) ?: _mine().takeIf { s == Subs.AUTO && !sameLanguage(_heard().second, it) }
+        val new = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, lang == null).setPreferredTextLanguage(lang?.ifEmpty { null }).build()
+        if (new != p.trackSelectionParameters) p.trackSelectionParameters = new
+    }
+
+    private fun _pick(type: Int, t: TrackChoice) {
+        val p = player ?: return
+        val g = p.currentTracks.groups.filter { it.type == type }.getOrNull(t.group) ?: return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setOverrideForType(androidx.media3.common.TrackSelectionOverride(g.mediaTrackGroup, t.index)).build()
+    }
+
+    fun setSubs(s: String) {
+        if (s != Subs.OFF) lastSubs = s
+        _subs.value = s
+        chosen.edit().putString("subs", s).apply()
+        _words.value = null
+        player?.let { p ->
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).build()
+            _fileSubs(p)
+        }
+    }
+
+    fun setSubs(t: TrackChoice) { setSubs(Subs.file(t.lang.orEmpty())); _pick(C.TRACK_TYPE_TEXT, t) }
+
+    fun setSound(t: TrackChoice) {
+        t.lang?.let { chosen.edit().putString("audio", it).apply() }
+        player?.let { p -> p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setPreferredAudioLanguage(t.lang ?: _mine()).build() }
+        _pick(C.TRACK_TYPE_AUDIO, t)
+    }
+
+    // the language to listen for, as the computer calls it; null when it cannot
+    private fun _hears(): String? {
+        val lang = _heard().second?.takeIf { it != C.LANGUAGE_UNDETERMINED } ?: _mine()
+        val all = _view.value.hear.filter { sameLanguage(it, lang) }
+        return all.firstOrNull { it == "pt-BR" || it == "en-US" } ?: all.firstOrNull()
+    }
+    fun canHear() = _hears() != null
+
+    // languages this video has neither voices nor subtitles in, but the computer can translate to
+    fun translations(): List<String> {
+        val voice = _heard().second ?: _mine()
+        val has = texts().mapNotNull { it.lang }
+        return _view.value.turn.filter { (from, to) ->
+            !sameLanguage(to, voice) && has.none { sameLanguage(it, to) } && (has.any { sameLanguage(it, from) } || (sameLanguage(voice, from) && canHear()))
+        }.map { it.second }.distinct()
+    }
+
+    // asks for the subtitles the computer writes, until it has them all
+    suspend fun follow(v: Video) {
+        val s = _subs.value
+        val to = Subs.toLang(s)
+        if (s != Subs.SAID && to == null) return
+        var w = Words()
+        _words.value = w
+        val (track, voice) = _heard()
+        val lang = _hears() ?: voice?.takeIf { to != null }?.let { Locale.forLanguageTag(it).language }
+        if (lang == null) { _words.value = Words(WordsState.LANGUAGE); return }
+        var tries = 0
+        while (w.state == WordsState.WORKING) {
+            try {
+                w = withContext(Dispatchers.IO) { w.plus(client.words(v.id, track, lang, to, w.lines.size)) }
+                tries = 0
+                _words.value = w
+                if (w.state == WordsState.WORKING) delay(300)
+            } catch (e: Exception) {
+                if (e !is IOException && e !is org.json.JSONException) throw e
+                Log.w(TAG, "words: ${e.message}")
+                if (++tries == 4) { _words.value = w.copy(state = WordsState.FAILED); return }
+                delay(2_000)
+            }
+        }
+    }
+
+    private var lastSubs = Subs.AUTO
+
+    // on and off with one key, for the phone
+    fun toggleSubtitles() {
+        val on = _subs.value.startsWith("said") || _subs.value.startsWith("to:") || texts().any { it.on }
+        if (on) setSubs(Subs.OFF)
+        else if (lastSubs != Subs.AUTO) setSubs(lastSubs)
+        else texts().let { all -> all.firstOrNull { sameLanguage(it.lang, _mine()) } ?: all.firstOrNull() }?.let(::setSubs) ?: if (canHear()) setSubs(Subs.SAID) else Unit
     }
 
     fun stop() {

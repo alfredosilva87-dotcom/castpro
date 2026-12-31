@@ -57,6 +57,7 @@ class LibraryTest {
         val prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
         prefs.edit().putString("captions_code", "").putString("captions_host", (InstrumentationRegistry.getArguments().getString("host") ?: "10.0.2.2:47100")).commit()
         ctx.getSharedPreferences("library", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("player", Context.MODE_PRIVATE).edit().clear().commit()
         File(ctx.filesDir, "videos.json").delete()
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         var act: MainActivity? = null
@@ -87,9 +88,14 @@ class LibraryTest {
         until("first plays") { lib.player?.isPlaying == true }
         Thread.sleep(2000); shot("3-player")
         assertTrue("subtitle shown", main { lib.player!!.currentCues.cues.any { it.text.toString().contains("ação") } })
-        key(KeyEvent.KEYCODE_MENU); Thread.sleep(400)
-        assertTrue("subtitles off", main { lib.player!!.currentCues.cues.isEmpty() })
-        key(KeyEvent.KEYCODE_MENU)
+        // the panel: while it is open the keys are its own
+        key(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(600); shot("3-painel")
+        repeat(6) { key(KeyEvent.KEYCODE_DPAD_UP) }; key(KeyEvent.KEYCODE_DPAD_CENTER); Thread.sleep(500)
+        assertTrue("subtitles off", main { lib.player!!.currentCues.cues.isEmpty() && lib.subs.value == "off" })
+        assertTrue("still playing", main { lib.player!!.isPlaying })
+        key(KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BACK)
+        assertTrue("back closes only the panel", main { lib.playback.value != null })
+        main { lib.setSubs(lib.texts()[0]) }
         key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE); until("paused") { !lib.player!!.isPlaying }
         key(KeyEvent.KEYCODE_DPAD_RIGHT); Thread.sleep(900)
         assertTrue("jumped", main { lib.player!!.currentPosition } >= 10_000)

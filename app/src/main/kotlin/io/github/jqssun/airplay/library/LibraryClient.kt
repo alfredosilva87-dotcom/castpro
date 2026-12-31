@@ -22,7 +22,8 @@ import org.json.JSONObject
 class WrongCode : IOException("wrong code")
 class NoComputer : IOException("computer not found")
 
-data class Listing(val name: String, val videos: List<Video>)
+// hear: languages the computer can write down; turn: pairs it can translate
+data class Listing(val name: String, val videos: List<Video>, val hear: List<String> = emptyList(), val turn: List<Pair<String, String>> = emptyList())
 
 // Talks to the helper on the person's computer. Blocking: never call from the main thread.
 class LibraryClient(ctx: Context, private val code: () -> String, private val host: () -> String) {
@@ -41,7 +42,8 @@ class LibraryClient(ctx: Context, private val code: () -> String, private val ho
             val subs = v.getJSONArray("subs")
             Video(v.getString("id"), _nfc(v.getString("title")), _nfc(v.getString("folder")), v.getLong("ms"), v.getLong("stamp"),
                 List(subs.length()) { k -> subs.getJSONObject(k).let { Subtitle(it.getString("name"), it.getString("type")) } })
-        })
+        }, j.optJSONArray("hear")?.let { h -> List(h.length(), h::getString) }.orEmpty(),
+            j.optJSONArray("turn")?.let { t -> List(t.length()) { t.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } } }.orEmpty())
     }
 
     // macOS may hand out names with the accents as separate characters
@@ -50,6 +52,8 @@ class LibraryClient(ctx: Context, private val code: () -> String, private val ho
     fun cover(id: String): ByteArray = open("cover/$id").use { it.inputStream.readBytes() }
 
     fun about(name: String, lang: String): String = open("about?lang=$lang&name=${Uri.encode(name)}").use { it.inputStream.readBytes().decodeToString() }
+    fun words(id: String, track: Int, lang: String, to: String?, from: Int): String =
+        open("words/$id?track=$track&lang=$lang&from=$from" + if (to != null) "&to=$to" else "").use { it.inputStream.readBytes().decodeToString() }
     fun art(name: String): ByteArray = open("art?name=${Uri.encode(name)}").use { it.inputStream.readBytes() }
 
     // the computer may have been restarted, or have a new address: greet it again once

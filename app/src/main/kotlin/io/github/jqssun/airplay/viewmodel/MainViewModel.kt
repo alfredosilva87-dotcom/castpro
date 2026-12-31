@@ -99,6 +99,23 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
     val captions: StateFlow<CaptionView> = _captions.asStateFlow()
     private var _captionsJob: Job? = null
 
+    private var _menuHeld = false
+    private val _hideAll = MutableStateFlow(false)
+    val hideAll: StateFlow<Boolean> = _hideAll.asStateFlow()
+    fun setHideAll(on: Boolean) { service?.let { it.hideAll.value = on; _hideAll.value = on } }
+
+    // the other devices that are being shown, beside the main one
+    private val _guests = MutableStateFlow<List<GuestView>>(emptyList())
+    val guests: StateFlow<List<GuestView>> = _guests.asStateFlow()
+    private val _keptOne = MutableStateFlow(0)
+    val keptOne: StateFlow<Int> = _keptOne.asStateFlow()
+    private val _mainMirroring = MutableStateFlow(false)
+    val mainMirroring: StateFlow<Boolean> = _mainMirroring.asStateFlow()
+    fun guestSurface(slot: Int, surface: Surface, there: Boolean) {
+        val r = service?.guests?.firstOrNull { it.slot == slot }?.renderer ?: return
+        if (there) r.setSurface(surface) else r.clearSurface(surface)
+    }
+
     // mirror is on the whole screen, so the remote has nothing of ours to operate
     @Volatile var mirrorFullscreen = false
     val mirrorPanel = MutableStateFlow(false) // captions, chosen over the mirrored picture
@@ -114,7 +131,11 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
     fun mirrorKey(event: KeyEvent): Boolean {
         if (mirrorPanel.value || macTip.value) return false // the keys are for the panel
         if (event.keyCode == KeyEvent.KEYCODE_MENU && mirrorFullscreen) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) mirrorPanel.value = true
+            // held: hide everything at once, no panel to read first
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.repeatCount == 0) _menuHeld = false
+                else if (!_menuHeld) { _menuHeld = true; setHideAll(!hideAll.value) }
+            } else if (event.action == KeyEvent.ACTION_UP && !_menuHeld) mirrorPanel.value = true
             return true
         }
         val command = remoteCommand(event.keyCode) ?: return false
@@ -435,10 +456,14 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
     fun updateFromService() {
         service?.let {
             _serverState.value = it.serverState.value
-            _connectionCount.value = it.connectionCount.value
+            val on = it.guests.filter { g -> g.mirroring }.map { g -> GuestView(g.slot, g.aspect) }
+            _guests.value = on
+            _hideAll.value = it.hideAll.value
+            _keptOne.value = it.keptOne.value
+            _connectionCount.value = it.connectionCount.value + it.guests.sumOf { g -> g.connections }
             _videoAspect.value = it.videoAspect.value
             _videoResolution.value = it.videoResolution.value
-            _audioOnly.value = it.audioOnly.value
+            _audioOnly.value = it.audioOnly.value && on.isEmpty()
             val videoActive = it.videoPlaybackActive.value
             val playSeq = it.videoPlaySeq.value
             if (playSeq != _lastVideoPlaySeq) {
@@ -478,7 +503,8 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
                 _videoDurationMs.value = 0
                 _videoBuffering.value = false
             }
-            _mirroringActive.value = it.mirroringActive.value
+            _mainMirroring.value = it.mirroringActive.value
+            _mirroringActive.value = it.mirroringActive.value || on.isNotEmpty()
             _trackInfo.value = it.trackInfo.value
             _clientVolume.value = it.clientVolume()
             _clientVolumeAdjustable.value = it.dacpController?.ready == true
@@ -497,6 +523,8 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
         const val VIDEO_ACTION_SYNC_HOLD_MS = 700L
     }
 }
+
+data class GuestView(val slot: Int, val aspect: Float)
 
 // "MacBookPro18,3", "Mac15,6", "Macmini9,1", "iMac21,1"
 internal fun isMac(model: String) = model.startsWith("Mac") || model.startsWith("iMac")

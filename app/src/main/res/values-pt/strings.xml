@@ -248,7 +248,7 @@
     <string name="subs_failed">O Mac não conseguiu fazer esta legenda</string>
     <string name="subs_hear_pt">Estão falando português</string>
     <string name="subs_hear_en">Estão falando inglês</string>
-    <string name="mirror_choose">☰  Legenda</string>
+    <string name="mirror_choose">☰  Legenda e privacidade</string>
     <string name="mirror_note">O Mac escreve o que está sendo falado, no mesmo idioma. Som e imagem ficam 2 segundos atrás do celular.</string>
     <string name="mirror_no_code">A legenda precisa do seu Mac. No menu deste app, abra Vídeos e digite o código que aparece nele.</string>
     <string name="player_up_next">A seguir em %1$d s</string>
@@ -305,7 +305,7 @@
     <string name="phone_no_network">Conecte a TV ao Wi-Fi para usar o celular.</string>
     <string name="phone_off">O controle pelo celular está desligado.</string>
     <string name="section_server_holds">Nome da TV, iniciar junto com a TV</string>
-    <string name="section_connection_holds">Abrir sozinho, controle da TV, PIN</string>
+    <string name="section_connection_holds">Privacidade, vários aparelhos, controle, PIN</string>
     <string name="section_display_holds">Resolução, quadros, cores</string>
     <string name="section_sync_holds">Voz junto com a imagem, volume</string>
     <string name="section_captions_holds">Legenda do espelhamento, código do Mac</string>
@@ -318,4 +318,18 @@
     <string name="mac_tip_text">Eles podem tocar aqui com qualidade total, sem espelhar, com capas e legenda.\n\nNo Mac, abra isto no navegador e clique em Baixar para este Mac:</string>
     <string name="mac_tip_later">Agora não</string>
     <string name="mac_tip_never">Não mostrar mais</string>
+    <string name="privacy">Privacidade</string>
+    <string name="privacy_off">Mostrar tudo</string>
+    <string name="privacy_alerts">Cobrir notificações</string>
+    <string name="privacy_all">Esconder a tela toda</string>
+    <string name="privacy_note">Cobre o lugar onde as notificações aparecem. Para esconder tudo na hora, segure ☰.</string>
+    <string name="privacy_hidden">Tela escondida</string>
+    <string name="privacy_hidden_hint">Segure ☰ no controle para mostrar</string>
+    <string name="setting_privacy_desc">Durante o espelhamento, borra o lugar onde as notificações do celular, iPad ou Mac aparecem</string>
+    <string name="setting_side_by_side">Vários aparelhos lado a lado</string>
+    <string name="setting_side_by_side_desc">A TV aparece com mais dois nomes, terminados em 2 e 3: escolha um em cada aparelho. O som é o do primeiro nome. Se a TV engasgar, fica só um</string>
+    <string name="privacy_never">Nem aparecer (ajuste no aparelho)</string>
+    <string name="privacy_never_ok">Entendi</string>
+    <string name="privacy_never_steps">Faça uma vez só. Depois vale sempre que ele espelhar.\n\niPhone ou iPad: Ajustes › Notificações › Compartilhamento de Tela › desligue Permitir Notificações.\n\nMac: Ajustes do Sistema › Notificações › desligue a opção de permitir notificações ao espelhar ou compartilhar a tela.\n\nAté lá, o lugar delas já fica borrado. Depois do ajuste, escolha Mostrar tudo.</string>
+    <string name="side_by_side_kept_one">A TV não deu conta de todos. Ficou só um aparelho.</string>
 </resources>

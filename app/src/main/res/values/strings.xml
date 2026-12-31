@@ -296,7 +296,7 @@
     <string name="subs_failed">The Mac could not make these subtitles</string>
     <string name="subs_hear_pt">They speak Portuguese</string>
     <string name="subs_hear_en">They speak English</string>
-    <string name="mirror_choose">☰  Captions</string>
+    <string name="mirror_choose">☰  Captions and privacy</string>
     <string name="mirror_note">Your Mac writes what is said, in the same language. Sound and picture stay 2 seconds behind the phone.</string>
     <string name="mirror_no_code">Captions need your Mac. Open Videos in the menu of this app and type the code shown there.</string>
     <string name="player_up_next">Up next in %1$d s</string>
@@ -353,7 +353,7 @@
     <string name="phone_no_network">Connect the TV to your Wi-Fi to use the phone.</string>
     <string name="phone_off">The phone remote is off.</string>
     <string name="section_server_holds">TV name, start with the TV</string>
-    <string name="section_connection_holds">Open by itself, remote, PIN</string>
+    <string name="section_connection_holds">Privacy, several devices, remote, PIN</string>
     <string name="section_display_holds">Resolution, frames, colours</string>
     <string name="section_sync_holds">Voice and picture together, volume</string>
     <string name="section_captions_holds">Mirroring captions, Mac code</string>
@@ -366,4 +366,18 @@
     <string name="mac_tip_text">They can play here at full quality, without mirroring, with covers and subtitles.\n\nOn the Mac, open this in the browser and choose Download for this Mac:</string>
     <string name="mac_tip_later">Not now</string>
     <string name="mac_tip_never">Do not show again</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_off">Show everything</string>
+    <string name="privacy_alerts">Cover notifications</string>
+    <string name="privacy_all">Hide the whole screen</string>
+    <string name="privacy_note">Covers the place where notifications appear. To hide everything at once, hold ☰.</string>
+    <string name="privacy_hidden">Screen hidden</string>
+    <string name="privacy_hidden_hint">Hold ☰ on the remote to show it</string>
+    <string name="setting_privacy_desc">While mirroring, blurs the place where the phone, iPad or Mac shows notifications</string>
+    <string name="setting_side_by_side">Several devices side by side</string>
+    <string name="setting_side_by_side_desc">The TV shows up under two more names, ending in 2 and 3: pick one on each device. The sound is that of the first name. If the TV stutters, only one stays</string>
+    <string name="privacy_never">Never show them (set on the device)</string>
+    <string name="privacy_never_ok">Got it</string>
+    <string name="privacy_never_steps">Do it once. It then applies every time it mirrors.\n\niPhone or iPad: Settings › Notifications › Screen Sharing › turn off Allow Notifications.\n\nMac: System Settings › Notifications › turn off allowing notifications when mirroring or sharing the display.\n\nUntil then their place is already blurred. Once set, choose Show everything.</string>
+    <string name="side_by_side_kept_one">The TV could not keep up with all of them. Only one device stays.</string>
 </resources>

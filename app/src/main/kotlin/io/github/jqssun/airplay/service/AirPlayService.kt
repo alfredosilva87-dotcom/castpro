@@ -57,6 +57,8 @@ import io.github.jqssun.airplay.discovery.UsbMdnsAdvertiser
 import io.github.jqssun.airplay.download.VideoDownloader
 import io.github.jqssun.airplay.renderer.AirPlayVideoPlayer
 import io.github.jqssun.airplay.renderer.AudioRenderer
+import io.github.jqssun.airplay.renderer.Overload
+import io.github.jqssun.airplay.renderer.Privacy
 import io.github.jqssun.airplay.renderer.VideoRenderer
 import io.github.jqssun.airplay.viewmodel.DebugInfo
 import java.net.NetworkInterface
@@ -70,6 +72,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 data class VideoPlaybackInfo(
@@ -92,6 +97,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     val videoRenderer = VideoRenderer(this)
     val audioRenderer = AudioRenderer()
+    @Volatile var guests: List<GuestScreen> = emptyList(); private set
+    val hideAll = MutableStateFlow(false) // nothing of any device is readable, until told otherwise
     private val audioManager by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val airPlayVideoPlayer by lazy { AirPlayVideoPlayer(this) }
     val videoDownloader by lazy { VideoDownloader(this) }
@@ -342,7 +349,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
                 .collect { audioRenderer.updateConfig(it) }
         }
         lifecycleScope.launch {
-            prefs.observe { this[Prefs.SWAP_CHROMA] }.collect { videoRenderer.swapChroma = it }
+            prefs.observe { this[Prefs.SWAP_CHROMA] }.collect { on -> videoRenderer.swapChroma = on; guests.forEach { it.renderer.swapChroma = on } }
+        }
+        lifecycleScope.launch {
+            combine(hideAll, prefs.observe { this[Prefs.PRIVACY] }) { _, _ -> }.collect { applyPrivacy() }
         }
         lifecycleScope.launch {
             prefs.observe { this[Prefs.LANGUAGE] }.drop(1).collect { _updateMediaNotification() }
@@ -487,6 +497,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         val services = buildList {
             if (advertiseAudio) add(MdnsService(raopName, "_raop._tcp", port, raopTxt))
             add(MdnsService(resolvedName, "_airplay._tcp", port, airplayTxt))
+            if (prefs[Prefs.SIDE_BY_SIDE] && advertiseMirroring) addAll(_startGuests(hwAddr, resolvedName, port, w, h))
         }
         if (prefs[Prefs.USB_ONLY]) {
             usbAdvertiser = UsbMdnsAdvertiser(services) { iface, addr ->
@@ -502,6 +513,67 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         }
         promoteToForeground()
         log("Server started on port $port")
+    }
+
+    private fun _startGuests(mac: ByteArray, name: String, port: Int, w: Int, h: Int): List<MdnsService> {
+        val started = (1..GuestScreen.COUNT).mapNotNull { slot ->
+            val g = GuestScreen(this, slot)
+            g.renderer.swapChroma = prefs[Prefs.SWAP_CHROMA]
+            g.renderer.enforceSdr = prefs[Prefs.ENFORCE_SDR]
+            g.start(GuestScreen.Setup("$name ${slot + 1}", GuestScreen.mac(mac, slot), port + slot * 10, w, h, minOf(prefs[Prefs.MAX_FPS], 30),
+                prefs[Prefs.ALLOW_NEW_CONN], prefs[Prefs.REQUIRE_PIN],
+                ConfigurationCompat.getLocales(resources.configuration).toLanguageTags().replace(',', ':')))?.let { g to it }
+        }
+        guests = started.map { it.first }
+        log("Side by side: ${started.size} more")
+        _watchLoad()
+        return started.map { it.second }
+    }
+
+    private var _watch: Job? = null
+    val keptOne = MutableStateFlow(0) // counts how often the others were let go
+
+    // too much for this TV: keep one picture smooth instead of several stuttering
+    private fun _watchLoad() {
+        _watch?.cancel()
+        _watch = lifecycleScope.launch(Dispatchers.Default) {
+            val load = Overload(); var before = 0
+            while (true) {
+                delay(1000)
+                val on = guests.filter { it.mirroring }
+                val shown = on.map { it.renderer } + if (_mirroringActive.value) listOf(videoRenderer) else emptyList()
+                val all = guests.map { it.renderer } + videoRenderer
+                val lost = all.sumOf { it.lostTotal }; val waited = all.sumOf { it.waitedTotalMs }
+                if (shown.size < 2 || shown.size != before) { before = shown.size; load.reset(lost, waited); continue }
+                if (!load.tick(lost, waited)) continue
+                on.drop(if (_mirroringActive.value) 0 else 1).forEach { it.drop() }
+                keptOne.value++
+                log("Too much for this TV: kept one of ${shown.size} screens")
+            }
+        }
+    }
+
+    private fun _stopGuests() { _watch?.cancel(); _watch = null; val g = guests; guests = emptyList(); g.forEach { it.stop() } }
+
+    fun applyPrivacy() {
+        val mode = prefs[Prefs.PRIVACY]
+        videoRenderer.hide = Privacy.area(mode, hideAll.value, senderModel, _videoAspect.value)
+        guests.forEach { it.renderer.hide = Privacy.area(mode, hideAll.value, it.model, it.aspect) }
+    }
+
+    // hiding everything is for a moment: the next session starts visible
+    fun onMirrorEnded() { if (!_mirroringActive.value && guests.none { it.mirroring }) hideAll.value = false }
+
+    fun onGuestConnected() { if (_connectionCount.value + guests.sumOf { it.connections } == 1) _onFirstSender() }
+
+    fun onGuestGone() {
+        _mainHandler.removeCallbacks(_dropPin)
+        _mainHandler.postDelayed(_dropPin, PIN_KEEP_MS)
+    }
+
+    private fun _onFirstSender() {
+        if (prefs[Prefs.WAKE_ON_CONNECT]) _wakeScreen()
+        if (shouldLaunchOnConnect()) launchMainActivity()
     }
 
     private fun _orientationFollowsDevice(): Boolean =
@@ -538,6 +610,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     private fun _failStart() {
+        _stopGuests()
         audioRenderer.detachEngine()
         if (nativeHandle != 0L) {
             NativeBridge.nativeDestroy(nativeHandle)
@@ -570,6 +643,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     private fun _shutdown() {
+        _stopGuests()
+        hideAll.value = false
         audioRenderer.detachEngine()
         if (nativeHandle != 0L) {
             NativeBridge.nativeStop(nativeHandle)
@@ -734,6 +809,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             _videoResolution.value = "${w.toInt()}x${h.toInt()}"
             videoRenderer.setResolution(w.toInt(), h.toInt())
             _mirroringActive.value = true
+            applyPrivacy()
         }
         log("Video size: ${srcW}x${srcH} -> ${w}x${h}")
     }
@@ -836,10 +912,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         val firstConnection = _connectionCount.value == 0
         _connectionCount.value++
         log("Sender connected (${_connectionCount.value})")
-        if (firstConnection) {
-            if (prefs[Prefs.WAKE_ON_CONNECT]) _wakeScreen()
-            if (shouldLaunchOnConnect()) launchMainActivity()
-        }
+        if (firstConnection && guests.all { it.connections == 0 }) _onFirstSender()
     }
 
     override fun onConnectionDestroy() {
@@ -936,6 +1009,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         if (running) videoRenderer.startSession() else {
             videoRenderer.stopSession()
             _mirroringActive.value = false
+            onMirrorEnded()
         }
         _setAudioOnly(!running)
     }
@@ -1050,9 +1124,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _mainHandler.post { dacpPlayer.refresh() }
     }
 
-    private val _dropPin = Runnable { if (_connectionCount.value == 0 && _lastPin != null) clearPin() }
+    private val _dropPin = Runnable { if (_connectionCount.value == 0 && guests.all { it.connections == 0 } && _lastPin != null) clearPin() }
 
-    private fun clearPin() {
+    fun clearPin() {
         _lastPin = null
         pinCallback?.invoke(null)
         _updateMediaNotification()

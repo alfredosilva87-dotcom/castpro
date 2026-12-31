@@ -51,6 +51,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import io.github.jqssun.airplay.Prefs
 import androidx.compose.ui.unit.sp
 import io.github.jqssun.airplay.R
+import io.github.jqssun.airplay.renderer.Privacy
 import io.github.jqssun.airplay.RemoteCommand
 import io.github.jqssun.airplay.captions.CaptionState
 import io.github.jqssun.airplay.RemoteHint
@@ -106,11 +107,23 @@ fun MainScreen(
     // don't use movableContentOf: moving AndroidView across subcomposition boundaries makes it crash on reparent
     val video: @Composable () -> Unit = {
         val aspect by viewModel.videoAspect.collectAsState()
-        VideoSurfaceView(
+        val guests by viewModel.guests.collectAsState()
+        val mainOn by viewModel.mainMirroring.collectAsState()
+        if (guests.isEmpty()) VideoSurfaceView(
             onSurfaceAvailable = onSurfaceAvailable,
             onSurfaceDestroyed = onSurfaceDestroyed,
             aspectRatio = aspect
-        )
+        ) else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            // width by shape, so that all are the same height
+            if (mainOn) key(0) { Box(Modifier.weight(aspect).fillMaxHeight().padding(4.dp), Alignment.Center) { VideoSurfaceView(onSurfaceAvailable, onSurfaceDestroyed, aspect) } }
+            guests.forEach { g ->
+                key(g.slot) {
+                    Box(Modifier.weight(g.aspect).fillMaxHeight().padding(4.dp), Alignment.Center) {
+                        VideoSurfaceView({ viewModel.guestSurface(g.slot, it, true) }, { viewModel.guestSurface(g.slot, it, false) }, g.aspect)
+                    }
+                }
+            }
+        }
     }
 
     // fullscreen only once mirroring reports a size: connections rise before the kind is known
@@ -792,7 +805,20 @@ private fun FullscreenVideo(
         if (debugEnabled) {
             DebugOverlay(debugInfo, Modifier.align(Alignment.TopStart).padding(8.dp))
         }
+        val hidden by viewModel.hideAll.collectAsState()
+        if (hidden) Row(
+            Modifier.align(Alignment.Center).clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 24.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.VisibilityOff, null, tint = Color.White)
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text(stringResource(R.string.privacy_hidden), color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.privacy_hidden_hint), color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
+            }
+        }
         CaptionOverlay(viewModel, Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp))
+        KeptOneOverlay(viewModel, Modifier.align(Alignment.TopCenter).padding(top = 36.dp))
         RemoteHintOverlay(viewModel, Modifier.align(Alignment.TopCenter).padding(top = 36.dp))
         val panel by viewModel.mirrorPanel.collectAsState()
         androidx.compose.animation.AnimatedVisibility(controlsVisible && tv && !panel, Modifier.align(Alignment.TopEnd).padding(30.dp)) {
@@ -861,7 +887,25 @@ private fun MirrorPanel(viewModel: MainViewModel) {
             add(Choice(stringResource(name), on && lang == l) { viewModel.set(Prefs.CAPTIONS_LANG, l); viewModel.set(Prefs.CAPTIONS, true); close() })
         }
     }
-    ChoicePanel(listOf(ChoiceGroup(stringResource(R.string.section_captions), choices, stringResource(if (code.isEmpty()) R.string.mirror_no_code else R.string.mirror_note))), Alignment.CenterEnd, close)
+    val privacy by viewModel.pref(Prefs.PRIVACY).collectAsState()
+    var steps by remember { mutableStateOf(false) }
+    val hidden by viewModel.hideAll.collectAsState()
+    fun hide(mode: String, all: Boolean) { viewModel.set(Prefs.PRIVACY, mode); viewModel.setHideAll(all); close() }
+    val covers = listOf(
+        Choice(stringResource(R.string.privacy_off), !hidden && privacy == Privacy.OFF) { hide(Privacy.OFF, false) },
+        Choice(stringResource(R.string.privacy_alerts), !hidden && privacy == Privacy.ALERTS) { hide(Privacy.ALERTS, false) },
+        Choice(stringResource(R.string.privacy_all), hidden) { viewModel.setHideAll(true); close() },
+        Choice(stringResource(R.string.privacy_never), false) {
+            // covered from now on, whether or not the device gets set
+            viewModel.set(Prefs.PRIVACY, Privacy.ALERTS); viewModel.setHideAll(false); steps = true
+        }
+    )
+    // only the sender can keep them from being drawn at all: say how, once
+    if (steps) key("steps") {
+        ChoicePanel(listOf(ChoiceGroup(stringResource(R.string.privacy_never), listOf(Choice(stringResource(R.string.privacy_never_ok), true) { close() }), stringResource(R.string.privacy_never_steps))), Alignment.CenterEnd, close)
+        return
+    }
+    ChoicePanel(listOf(ChoiceGroup(stringResource(R.string.privacy), covers, stringResource(R.string.privacy_note)), ChoiceGroup(stringResource(R.string.section_captions), choices, stringResource(if (code.isEmpty()) R.string.mirror_no_code else R.string.mirror_note))), Alignment.CenterEnd, close)
 }
 
 // a Mac is mirroring: its videos can come over without mirroring, once its app is there
@@ -873,6 +917,15 @@ private fun MacTip(viewModel: MainViewModel) {
         Choice(stringResource(R.string.mac_tip_later)) { close() },
         Choice(stringResource(R.string.mac_tip_never)) { viewModel.set(Prefs.MAC_TIP, false); close() }
     ), stringResource(R.string.mac_tip_text), INSTALL_PAGE)), Alignment.CenterEnd, close)
+}
+
+// several pictures were too much: say why the others went away
+@Composable
+private fun KeptOneOverlay(viewModel: MainViewModel, modifier: Modifier) {
+    val times by viewModel.keptOne.collectAsState()
+    var seen by remember { mutableIntStateOf(viewModel.keptOne.value) }
+    LaunchedEffect(times) { if (times != seen) { delay(8000); seen = times } }
+    if (times != seen) Text(stringResource(R.string.side_by_side_kept_one), modifier.clip(RoundedCornerShape(28.dp)).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 22.dp, vertical = 12.dp), color = Color.White)
 }
 
 // which button went to the sender, and whether it answered

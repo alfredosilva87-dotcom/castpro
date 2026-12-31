@@ -33,8 +33,8 @@ android {
         applicationId = "app.castpro.tv"
         minSdk = 23
         targetSdk = 37
-        versionCode = 16
-        versionName = "1.9.1"
+        versionCode = 17
+        versionName = "1.10.0"
         // where new versions come from; -PupdateBase=… points a test build somewhere else
         val updateBase = providers.gradleProperty("updateBase").getOrElse("https://github.com/alfredosilva87-dotcom/castpro/releases")
         buildConfigField("String", "UPDATE_BASE", "\"$updateBase\"")

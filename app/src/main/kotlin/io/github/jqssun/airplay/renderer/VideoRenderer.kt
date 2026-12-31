@@ -51,10 +51,14 @@ class VideoRenderer(ctx: Context) {
     @Volatile var frameCount = 0L; private set
     @Volatile var codecName = ""; private set
     @Volatile var droppedFrames = 0L; private set
+    // since the app started: frames never shown, and time the network waited for a full queue
+    @Volatile var lostTotal = 0L; private set
+    @Volatile var waitedTotalMs = 0L; private set
     @Volatile var framePacingJitterUs = 0L; private set
 
     var enforceSdr = true
     var swapChroma by pipeline::swapChroma
+    var hide by pipeline::hide
     var keyAllowFrameDrop = true
     var scheduledOutputBufferRelease = true
     var benchmarkLog = false
@@ -148,6 +152,7 @@ class VideoRenderer(ctx: Context) {
         while (queue === q) {
             if (q.size < MAX_QUEUED + baseDelayMs * MAX_QUEUED_FPS / 1000) { q.offer(job); return }
             Thread.sleep(DRAIN_EVERY_MS)
+            waitedTotalMs += DRAIN_EVERY_MS
         }
     }
 
@@ -266,6 +271,7 @@ class VideoRenderer(ctx: Context) {
             if (codec == null || isH265 != currentH265) {
                 // a stale reference frame decodes to corruption, so wait for a keyframe to (re)start
                 if (!_isKeyframe(data, isH265)) {
+                    lostTotal++
                     if (codec != null) stopCodec()
                     return
                 }
@@ -281,6 +287,7 @@ class VideoRenderer(ctx: Context) {
                 _feedToCodec(data, ntpTimeNs)
                 drainOutput()
             } catch (e: Exception) {
+                lostTotal++
                 Log.w(TAG, "Codec error, resetting", e)
                 stopCodec()
             }
@@ -303,7 +310,7 @@ class VideoRenderer(ctx: Context) {
             }
             drainOutput()
         }
-        droppedFrames++
+        droppedFrames++; lostTotal++
         Log.w(TAG, "Decoder input queue full; dropping frame. drops=$droppedFrames")
     }
 

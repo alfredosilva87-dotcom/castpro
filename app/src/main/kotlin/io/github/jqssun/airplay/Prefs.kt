@@ -3,6 +3,7 @@ package io.github.jqssun.airplay
 import android.content.SharedPreferences
 import android.media.MediaFormat
 import androidx.core.content.edit
+import io.github.jqssun.airplay.renderer.Privacy
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -127,6 +128,10 @@ object Prefs {
     val RETURN_PREVIOUS = bool("return_previous", true)
     // while mirroring, the TV remote pauses and skips on the sender
     val REMOTE_TO_SENDER = bool("remote_to_sender", true)
+    // while mirroring: cover the place where the sender shows notifications
+    val PRIVACY = str("privacy", Privacy.OFF) { it in setOf(Privacy.OFF, Privacy.ALERTS) }
+    // announce more receivers, so that several devices are shown side by side
+    val SIDE_BY_SIDE = bool("side_by_side", false, restart = true)
     val CAPTIONS = bool("captions", false)
     val CAPTIONS_LANG = str("captions_lang", "pt-BR") { it in setOf("pt-BR", "en-US") }
     val CAPTIONS_CODE = str("captions_code", "") { it.isEmpty() || Regex("\\d{6}").matches(it) }

@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.jqssun.airplay.Pref
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
+import io.github.jqssun.airplay.renderer.Privacy
 import io.github.jqssun.airplay.appSettingsIntent
 import io.github.jqssun.airplay.ui.theme.LocalPalette
 import io.github.jqssun.airplay.viewmodel.MainViewModel
@@ -169,6 +170,9 @@ private fun Connection(vm: MainViewModel) {
     SwitchRow(vm, R.string.setting_return_previous, R.string.setting_return_previous_desc, Prefs.RETURN_PREVIOUS)
     SwitchRow(vm, R.string.setting_wake, R.string.setting_wake_desc, Prefs.WAKE_ON_CONNECT)
     SwitchRow(vm, R.string.setting_remote, R.string.setting_remote_desc, Prefs.REMOTE_TO_SENDER)
+    PickRow(vm, R.string.privacy, R.string.setting_privacy_desc, Prefs.PRIVACY,
+        listOf(Privacy.OFF to stringResource(R.string.privacy_off), Privacy.ALERTS to stringResource(R.string.privacy_alerts)))
+    SwitchRow(vm, R.string.setting_side_by_side, R.string.setting_side_by_side_desc, Prefs.SIDE_BY_SIDE)
     SwitchRow(vm, R.string.setting_allow_new_conn, R.string.setting_allow_new_conn_desc, Prefs.ALLOW_NEW_CONN)
     SwitchRow(vm, R.string.setting_require_pin, R.string.setting_require_pin_desc, Prefs.REQUIRE_PIN)
     val usb by vm.pref(Prefs.USB_ONLY).collectAsState()

@@ -115,9 +115,10 @@ class RemoteControlTest {
             // captions are chosen over the picture, and then the keys do not reach the phone
             val set = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
             fun shot(n: String) = inst.uiAutomation.takeScreenshot()?.let { b -> java.io.File(ctx.getExternalFilesDir(null), "$n.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
-            set.edit().putString("captions_code", "123456").putBoolean("captions", false).putString("captions_lang", "pt-BR").commit()
+            set.edit().putString("privacy", "off").putString("captions_code", "123456").putBoolean("captions", false).putString("captions_lang", "pt-BR").commit()
             inst.sendKeyDownUpSync(KeyEvent.KEYCODE_MENU); until("panel") { vm.mirrorPanel.value }; Thread.sleep(900); shot("espelho-painel")
-            repeat(2) { inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(200) }
+            repeat(6) // past privacy (4) and "no subtitles"
+            { inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(200) }
             inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
             until("panel closed") { !vm.mirrorPanel.value }
             assertEquals("en-US" to true, set.getString("captions_lang", "") to set.getBoolean("captions", false))
